@@ -1,0 +1,139 @@
+﻿@model AfaEnergyDashboard.Application.User.ViewModels.LoginViewModel
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AfaEnergyDashboard | ورود به سامانه انرژی</title>
+    <link href="~/login/css/fonts.css" rel="stylesheet">
+    <link href="~/login/css/all.min.css" rel="stylesheet">
+    <link href="~/login/css/login.css" rel="stylesheet">
+    <link href="~/login/css/energy-login.css" rel="stylesheet">
+    <script src="~/login/js/jquery-3.7.1.min.js"></script>
+</head>
+
+<body>
+<div class="body-container energy-login-page">
+
+    <div class="energy-bg-layer" aria-hidden="true">
+        <div class="energy-bg-grid"></div>
+        <div class="energy-orb energy-orb--1"></div>
+        <div class="energy-orb energy-orb--2"></div>
+        <div class="energy-orb energy-orb--3"></div>
+    </div>
+
+    <div class="contents">
+        <aside class="energy-showcase left-side energy-visual">
+            <div class="energy-showcase-inner">
+                <div class="energy-visual-deco" aria-hidden="true">
+                </div>
+
+                <div class="energy-showcase-content">
+
+                    <h2>مدیریت <br /><em>مصرف انرژی</em></h2>
+
+                    <ul class="energy-features">
+                        <li><i class="fa-solid fa-chart-line"></i> گزارش‌گیری لحظه‌ای</li>
+                        <li><i class="fa-solid fa-gauge-high"></i> پایش شاخص‌های کلیدی</li>
+                        <li><i class="fa-solid fa-shield-halved"></i> کنترل متمرکز انشعابات</li>
+                    </ul>
+
+                    <div class="energy-stats">
+                        <div class="energy-stat-card energy-stat-card--electric">
+                            <div class="energy-stat-icon">
+                                <i class="fa-solid fa-bolt"></i>
+                            </div>
+                            <div class="energy-stat-info">
+                                <strong>برق</strong>
+                                <span>پایش بار و مصرف</span>
+                            </div>
+                            <div class="energy-stat-bar"><span style="width: 78%"></span></div>
+                        </div>
+                        <div class="energy-stat-card energy-stat-card--water">
+                            <div class="energy-stat-icon">
+                                <i class="fa-solid fa-droplet"></i>
+                            </div>
+                            <div class="energy-stat-info">
+                                <strong>آب</strong>
+                                <span>مدیریت انشعاب</span>
+                            </div>
+                            <div class="energy-stat-bar"><span style="width: 62%"></span></div>
+                        </div>
+                        <div class="energy-stat-card energy-stat-card--gas">
+                            <div class="energy-stat-icon">
+                                <i class="fa-solid fa-fire-flame-curved"></i>
+                            </div>
+                            <div class="energy-stat-info">
+                                <strong>گاز</strong>
+                                <span>کنترل حامل انرژی</span>
+                            </div>
+                            <div class="energy-stat-bar"><span style="width: 54%"></span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="energy-login-main right-side">
+            <form asp-action="Login" asp-controller="Account" method="post" asp-route-returnUrl="@ViewData["returnUrl"]" autocomplete="off" class="login-form energy-card">
+
+                <div class="energy-card-top">
+                    <div class="energy-icons">
+                        <div class="energy-icon-pill energy-icon-pill--electric">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div class="energy-icon-pill energy-icon-pill--water">
+                            <i class="fa-solid fa-droplet"></i>
+                        </div>
+                        <div class="energy-icon-pill energy-icon-pill--gas">
+                            <i class="fa-solid fa-fire-flame-curved"></i>
+                        </div>
+                    </div>
+                    <h2>ورود به پنل</h2>
+                    <p class="energy-subtitle">پایش و کنترل مصرف آب، برق و گاز</p>
+                </div>
+
+                <p class="keyboard-warning">
+                    <i class="fa-solid fa-keyboard"></i>
+                    برای نام کاربری و رمز عبور، کیبورد را در حالت انگلیسی قرار دهید
+                </p>
+
+                @if (ViewBag.ErrorMessage != null)
+                {
+                    <div class="loginalert">@ViewBag.ErrorMessage</div>
+                }
+
+                <div class="input-field">
+                    <input asp-for="UserName" placeholder=" " required oninput="this.value=this.value.replace(/[^A-Za-z0-9]/g,'')" spellcheck="false">
+                    <i class="fa-solid fa-user field-icon"></i>
+                    <label>نام کاربری</label>
+                </div>
+
+                <div class="input-field">
+                    <input asp-for="Password" type="password" placeholder=" "
+                           oninput="this.value=this.value.replace(/[^A-Za-z0-9@@#$]/g,'')" required spellcheck="false">
+                    <i class="fa-solid fa-lock field-icon"></i>
+                    <label>رمز عبور</label>
+                </div>
+
+                <button type="submit" class="energy-btn">
+                    <span>ورود به سامانه</span>
+                    <i class="fa-solid fa-arrow-left-long"></i>
+                </button>
+
+                <div class="energy-card-footer">
+                    AFA Energy Dashboard &copy; @DateTime.Now.Year
+                </div>
+            </form>
+        </main>
+    </div>
+
+</div>
+
+<script src="~/panel/plugins/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/panel/plugins/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+<script src="~/login/js/all.min.js"></script>
+</body>
+</html>

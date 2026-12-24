@@ -1,0 +1,256 @@
+﻿
+@{
+    ViewData["Title"] = "قبض ها";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<script>
+    function openEditBill(dataItem) {
+        if (!dataItem || !dataItem.Id)
+            return;
+        var url = '/Admin/Bill/AddEditBill?id=' + dataItem.Id + '&EnergyCarrierId=' + (dataItem.EnergyCarrierId || '');
+        displayModal(url, "m", 'ویرایش قبض');
+    }
+
+    function editBill(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        openEditBill(dataItem);
+    }
+
+    function escapeHtml(value) {
+        return $('<div>').text(value == null ? '' : value).html();
+    }
+
+    function billDeleteContent(info) {
+        var body = info.Body || {};
+        var count = body.Count || 0;
+        var fileCount = body.FileCount || 0;
+        if (count === 0 && fileCount === 0) {
+            return {
+                title: 'حذف قبض',
+                content: 'آیا رکورد مورد نظر حذف شود؟'
+            };
+        }
+
+        if (count === 0) {
+            return {
+                title: 'حذف قبض و فایل‌ها',
+                content: 'این قبض دارای <b>' + fileCount + '</b> فایل پیوست است. با تایید، فایل‌ها به همراه قبض حذف می‌شوند. آیا ادامه می‌دهید؟'
+            };
+        }
+
+        var titles = body.Titles || [];
+        var visible = titles.slice(0, 12);
+        var list = visible.map(function (title) {
+            var text = title && title.length ? title : 'قلم بدون عنوان';
+            return '<li>' + escapeHtml(text) + '</li>';
+        }).join('');
+        if (titles.length > visible.length) {
+            list += '<li>و ' + (titles.length - visible.length) + ' مورد دیگر</li>';
+        }
+
+        return {
+            title: 'حذف قبض و وابستگی‌ها',
+            content: 'این قبض دارای <b>' + count + '</b> وابستگی (مقادیر اقلام قبض) است:' +
+                '<ul style="margin:8px 18px 0 0;text-align:right">' + list + '</ul>' +
+                '<div style="margin-top:10px">با تایید، تمام این وابستگی‌ها به همراه خود قبض حذف می‌شوند.' +
+                (fileCount > 0 ? ' همچنین <b>' + fileCount + '</b> فایل پیوست حذف می‌شود.' : '') +
+                ' آیا ادامه می‌دهید؟</div>'
+        };
+    }
+
+    function confirmDeleteBill(dataItem, dialog) {
+        $.confirm({
+            title: dialog.title,
+            content: dialog.content,
+            rtl: true,
+            type: 'red',
+            buttons: {
+                yes: {
+                    text: 'تایید و حذف',
+                    btnClass: 'btn-danger',
+                    action: function () {
+                        var formData = new FormData();
+                        formData.append('id', dataItem.Id);
+                        $.ajax('/Admin/Bill/DeleteBill', {
+                            type: "POST",
+                            data: formData,
+                            processData: false,
+                            contentType: false,
+                            success: function (result) {
+                                if (result.Status == "ok") {
+                                    toastr.success(result.Message, 'عملیات موفق');
+                                    $('#gridBill').data('kendoGrid').dataSource.read();
+                                    $('#gridBill').data('kendoGrid').refresh();
+                                }
+                                else {
+                                    toastr.error(result.Message || 'حذف انجام نشد', 'خطا');
+                                }
+                            },
+                            error: function () {
+                                toastr.error('حذف قبض انجام نشد', 'خطا');
+                            }
+                        });
+                    }
+                },
+                no: {
+                    text: 'انصراف',
+                }
+            }
+        });
+    }
+
+    function deleteBill(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        $.ajax('/Admin/Bill/GetBillDependencies', {
+            type: 'GET',
+            data: { id: dataItem.Id },
+            success: function (info) {
+                if (!info || info.Status != 'ok') {
+                    toastr.error((info && info.Message) || 'بررسی وابستگی‌ها انجام نشد', 'خطا');
+                    return;
+                }
+                confirmDeleteBill(dataItem, billDeleteContent(info));
+            },
+            error: function () {
+                toastr.error('بررسی وابستگی‌ها انجام نشد', 'خطا');
+            }
+        });
+    }
+
+    function filterBill() {
+        return {
+            SearchValue: $("#txtSearch").val()
+        };
+    }
+
+    function editCompleteInfo(e){
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        window.open('/Admin/Bill/CompleteInfo/' + dataItem.Id);
+    }
+
+</script>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="page-toolbar">
+    <div class="row">
+        <div class="col-md-6">
+            <button type="button" class="btn btn-sm btn-outline btn-primary btn-modal" data-url="@Url.Action("AddBillInfo", "Bill", new { area = "Admin" })" data-title="ایجاد قبض جدید" data-size="m"><i class="fal fa-plus"></i> افزودن</button>
+        </div>
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" id="txtSearch" placeholder="جستجو ..." class="form-control">
+                <div class="btn-group">
+                    <button type="button" id="btnFilterBill" class="btn btn-sm btn-default"><i class="fal fa-search"></i></button>
+                </div>
+                <button type="button" id="removeFilter" class="btn btn-sm btn-default m-l-10"><i class="fal fa-times"></i> حذف فیلتر</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                @(Html.Kendo().Grid<AfaEnergyDashboard.Application.Bill.ViewModels.BillViewModel>()
+                    .Name("gridBill")
+                    .Columns(columns =>
+                    {
+                        columns.Bound(c => c.Id).Visible(false);
+                        columns.Bound(c => c.EnergyCarrierId).Visible(false);
+                        columns.Bound(c => c.Company).Title("شرکت").Width(180).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.ConsumptionType).Title("نوع مصرف").Width(150).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.Ensheab).Title("عنوان").Width(180).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.Subscription).Title("اشتراک").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.ConsumptionType).Title("نوع مصرف").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.EnergyCarrier).Title("حامل انرژی").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.PreviousReadingDate).Title("تاریخ قرائت پیشین").Width(120).ClientTemplate("# if(PreviousReadingDate != null){# <span>#=moment(PreviousReadingDate).format('jYYYY/jMM/jDD')#</span> #} #").Filterable(false);
+                        columns.Bound(c => c.CurrentReadingDate).Title("تاریخ قرائت فعلی").Width(120).ClientTemplate("# if(CurrentReadingDate != null){# <span>#=moment(CurrentReadingDate).format('jYYYY/jMM/jDD')#</span> #} #").Filterable(false);
+                        columns.Bound(c => c.Duration).Title("مدت دوره").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.FilesSummary).Title("فایل‌ها").Width(220).Filterable(false).Sortable(false)
+                            .ClientTemplate("#= FilesSummary ? FilesSummary : '<span>-</span>' #");
+                        columns.Command(command =>
+                        {
+                            command.Custom("ویرایش").Click("editBill").HtmlAttributes(new { @class = "fa-pencil" });
+                            command.Custom("جزییات تکمیلی").Click("editCompleteInfo").HtmlAttributes(new { @class = "fa-pencil" });
+                            command.Custom("حذف").Click("deleteBill").HtmlAttributes(new { @class = "fa-trash-o" });
+                        }).Width(290);
+                    })
+                    .HtmlAttributes(new { @class = "grid-fullheight" })
+                    .Scrollable()
+                    .Filterable(x => x.Mode(GridFilterMode.Menu).Extra(false).Messages(y => y.Info("")
+                          .Filter("اعمال فیلتر")
+                          .Clear("پاک کردن")))
+                    .Filterable(x => x.Operators(o => o.ForString(str => str.Clear().Contains("شامل")
+                      .StartsWith("شروع با")
+                      .EndsWith("مختوم به")
+                      .IsEqualTo("مساوی با"))))
+                    .Filterable(x => x.Operators(o => o.ForNumber(num => num.Clear().IsEqualTo("مساوی با")
+                          .IsGreaterThan("بزرگتر از")
+                          .IsGreaterThanOrEqualTo("بزرگتر یا مساوی")
+                          .IsLessThan("کوچکتر از")
+                          .IsLessThanOrEqualTo("کوچکتر یا مساوی"))))
+                    .Pageable(pageable => pageable
+                        .Refresh(true)
+                        .PageSizes(true)
+                        .ButtonCount(5))
+                    .DataSource(dataSource => dataSource
+                        .Ajax()
+                        .PageSize(25)
+                    .Read(read => read.Action("AllBill_Read", "Bill", new { area = "Admin" }).Data("filterBill"))
+                    )
+                )
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $('#btnFilterBill').on('click', function () {
+        $('#gridBill').data('kendoGrid').dataSource.read({
+            SearchValue: $("#txtSearch").val()
+        })
+    });
+
+    $('#removeFilter').on('click', function () {
+        $('#txtSearch').val('');
+        $('#gridBill').data('kendoGrid').dataSource.read();
+    });
+
+    $('#gridBill').on('dblclick', 'tbody > tr', function (e) {
+        if ($(e.target).closest('a, button, .k-command-cell').length)
+            return;
+        var grid = $('#gridBill').data('kendoGrid');
+        if (!grid)
+            return;
+        openEditBill(grid.dataItem(this));
+    });
+
+    var billGrid = $('#gridBill').data('kendoGrid');
+    if (billGrid) {
+        billGrid.tbody.find('tr').css('cursor', 'pointer');
+        billGrid.bind('dataBound', function () {
+            this.tbody.find('tr').css('cursor', 'pointer');
+        });
+    }
+</script>
+
+
+
+
+
+
+
+
+

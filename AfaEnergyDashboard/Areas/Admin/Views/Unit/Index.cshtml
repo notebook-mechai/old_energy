@@ -1,0 +1,167 @@
+
+@{
+    ViewData["Title"] = "واحدها";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<script>
+    function openEditUnit(dataItem) {
+        if (!dataItem || !dataItem.Id)
+            return;
+        var url = '/Admin/Unit/AddEditUnit/' + dataItem.Id;
+        displayModal(url, "m", 'ویرایش واحد');
+    }
+
+    function editUnit(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        openEditUnit(dataItem);
+    }
+
+    function deleteUnit(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        $.confirm({
+            title: 'حذف واحد',
+            content: 'آیا رکورد مورد نظر حذف شود؟',
+            rtl: true,
+            type: 'red',
+            buttons: {
+                yes: {
+                    text: 'تایید',
+                    btnClass: 'btn-danger',
+                    action: function () {
+                        var formData = new FormData();
+                        formData.append('id', dataItem.Id);
+                        $.ajax('/Admin/Unit/DeleteUnit', {
+                            type: "POST",
+                            data: formData,
+                            processData: false,
+                            contentType: false,
+                            success: function (result) {
+                                if (result.Status == "ok") {
+                                    toastr.success(result.Message, 'عملیات موفق');
+                                    $('#gridUnit').data('kendoGrid').dataSource.read();
+                                    $('#gridUnit').data('kendoGrid').refresh();
+                                }
+                                else {
+                                    toastr.error(result.Message, 'خطا');
+                                }
+                            }
+                        });
+                    }
+                },
+                no: {
+                    text: 'انصراف',
+                }
+            }
+        });
+    }
+
+    function filterUnit() {
+        return {
+            SearchValue: $("#txtSearch").val()
+        };
+    }
+
+</script>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="page-toolbar">
+    <div class="row">
+        <div class="col-md-6">
+            <button type="button" class="btn btn-sm btn-outline btn-primary btn-modal" data-url="@Url.Action("AddEditUnit", "Unit", new { area = "Admin" })" data-title="ایجاد واحد جدید" data-size="m"><i class="fal fa-plus"></i> افزودن</button>
+        </div>
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" id="txtSearch" placeholder="جستجو ..." class="form-control">
+                <div class="btn-group">
+                    <button type="button" id="btnFilterUnit" class="btn btn-sm btn-default"><i class="fal fa-search"></i></button>
+                </div>
+                <button type="button" id="removeFilter" class="btn btn-sm btn-default m-l-10"><i class="fal fa-times"></i> حذف فیلتر</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                @(Html.Kendo().Grid<AfaEnergyDashboard.Application.Unit.ViewModels.UnitViewModel>()
+                    .Name("gridUnit")
+                    .Columns(columns =>
+                    {
+                        columns.Bound(c => c.Id).Visible(false);
+                        columns.Bound(c => c.Title).Title("عنوان").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Command(command =>
+                        {
+                            command.Custom("ویرایش").Click("editUnit").HtmlAttributes(new { @class = "fa-pencil" });
+                            command.Custom("حذف").Click("deleteUnit").HtmlAttributes(new { @class = "fa-trash-o" });
+                        }).Width(290);
+                    })
+                    .HtmlAttributes(new { @class = "grid-fullheight" })
+                    .Scrollable()
+                    .Filterable(x => x.Mode(GridFilterMode.Menu).Extra(false).Messages(y => y.Info("")
+                          .Filter("اعمال فیلتر")
+                          .Clear("پاک کردن")))
+                    .Filterable(x => x.Operators(o => o.ForString(str => str.Clear().Contains("شامل")
+                      .StartsWith("شروع با")
+                      .EndsWith("مختوم به")
+                      .IsEqualTo("مساوی با"))))
+                    .Filterable(x => x.Operators(o => o.ForNumber(num => num.Clear().IsEqualTo("مساوی با")
+                          .IsGreaterThan("بزرگتر از")
+                          .IsGreaterThanOrEqualTo("بزرگتر یا مساوی")
+                          .IsLessThan("کوچکتر از")
+                          .IsLessThanOrEqualTo("کوچکتر یا مساوی"))))
+                    .Pageable(pageable => pageable
+                        .Refresh(true)
+                        .PageSizes(true)
+                        .ButtonCount(5))
+                    .DataSource(dataSource => dataSource
+                        .Ajax()
+                        .PageSize(25)
+                    .Read(read => read.Action("AllUnit_Read", "Unit", new { area = "Admin" }).Data("filterUnit"))
+                    )
+                )
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $('#btnFilterUnit').on('click', function () {
+        $('#gridUnit').data('kendoGrid').dataSource.read({
+            SearchValue: $("#txtSearch").val()
+        })
+    });
+
+    $('#removeFilter').on('click', function () {
+        $('#txtSearch').val('');
+        $('#gridUnit').data('kendoGrid').dataSource.read();
+    });
+
+    $('#gridUnit').on('dblclick', 'tbody > tr', function (e) {
+        if ($(e.target).closest('a, button, .k-command-cell').length)
+            return;
+        var grid = $('#gridUnit').data('kendoGrid');
+        if (!grid)
+            return;
+        openEditUnit(grid.dataItem(this));
+    });
+
+    var unitGrid = $('#gridUnit').data('kendoGrid');
+    if (unitGrid) {
+        unitGrid.tbody.find('tr').css('cursor', 'pointer');
+        unitGrid.bind('dataBound', function () {
+            this.tbody.find('tr').css('cursor', 'pointer');
+        });
+    }
+</script>

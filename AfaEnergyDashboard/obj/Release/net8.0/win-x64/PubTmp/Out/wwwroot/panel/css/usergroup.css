@@ -1,0 +1,112 @@
+﻿.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.06);
+    overflow: hidden;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #306fc1, #1d4f91);
+    color: #fff;
+    padding: 12px 15px;
+}
+
+    .card-header h6 {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+.list-box,
+.list-box1 {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.list-group-item {
+    border: 1px solid #eee;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all .2s ease;
+    font-size: 13px;
+}
+
+    .list-group-item:hover {
+        background-color: #f5f9ff;
+        border-color: #306fc1;
+    }
+
+.form-check-input {
+    cursor: pointer;
+}
+
+.card-header input {
+    margin-top: 8px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.btn-transfer {
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.15);
+}
+
+.group-block .list-group-item {
+    background: #fdfdfd;
+}
+
+.btn-delete {
+    border-radius: 6px;
+    font-size: 12px;
+    padding: 4px 10px;
+}
+
+.content-header {
+    padding: 15px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.05);
+    margin-bottom: 15px;
+}
+
+.fade-slide-in {
+    animation: fadeSlideIn .35s ease forwards;
+}
+
+.fade-slide-out {
+    animation: fadeSlideOut .25s ease forwards;
+}
+
+@keyframes fadeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes fadeSlideOut {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateX(15px);
+    }
+}
+
+.list-group-item input[type="checkbox"] {
+    margin: 0;
+    transform: scale(1.1);
+    position: relative;
+    top: 3px;
+    left: 5px;
+}

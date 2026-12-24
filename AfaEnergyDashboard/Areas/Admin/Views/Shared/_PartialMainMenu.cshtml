@@ -1,0 +1,69 @@
+﻿
+<li><a href="/Admin/Dashboard/Index"><i class="fal fa-tachometer-alt"></i><span>داشبورد</span></a></li>
+<li><a href="/Admin/Company/Index"><i class="fal fa-building"></i><span>شرکت ها</span></a></li>
+<li><a href="/Admin/EnergyCarrier/Index"><i class="fal fa-bolt"></i><span>حامل های انرژی</span></a></li>
+<li><a href="/Admin/Unit/Index"><i class="fal fa-list-alt"></i><span>واحدها</span></a></li>
+<li><a href="/Admin/ConsumtionType/Index"><i class="fal fa-list-alt"></i><span>نوع مصرف</span></a></li>
+<li><a href="/Admin/Ensheab/Index"><i class="fal fa-plug"></i><span>انشعابات</span></a></li>
+@* <li><a href="/Admin/UploadOldData/Index"><i class="fal fa-upload"></i><span>بارگذاری اطلاعات قدیمی</span></a></li> *@
+<li class="has-sub">
+    <a href="javascript:;">
+        <b class="caret caret-right pull-right"></b>
+        <i class="fal fa-boxes"></i>
+        <span>آیتم های حامل ها</span>
+    </a>
+    @await Component.InvokeAsync("EnergyCarrier")
+</li>
+<li class="has-sub">
+    <a href="javascript:;">
+        <b class="caret caret-right pull-right"></b>
+        <i class="fal fa-file-invoice-dollar"></i>
+        <span>مدیریت قبض ها</span>
+    </a>
+    @await Component.InvokeAsync("EnergyCarrierForBill")
+</li>
+<li class="has-sub">
+    <a href="javascript:;">
+        <b class="caret caret-right pull-right"></b>
+        <i class="fal fa-chart-bar"></i>
+        <span>گزارشات</span>
+    </a>
+    <ul class="sub-menu">
+        <li onclick="showAllReport()"><a href="#">گزاش تمامی اطلاعات</a></li>
+        <li onclick="showTableReport()"><a href="#">گزارش جدولی به تفکیک ماه</a></li>
+        <li onclick="showChartReport()"><a href="#">گزارش نموداری به تفکیک ماه</a></li>
+        @* <li onclick="showDateReport()"><a href="#">گزارش نموداری به تفکیک تاریخ</a></li> *@
+    </ul>
+</li>
+@if (string.Equals(User.Identity?.Name, "admin", StringComparison.OrdinalIgnoreCase))
+{
+    <li class="nav-divider"></li>
+    <li><a href="/Admin/User/Index"><i class="fal fa-users"></i><span>کاربران</span></a></li>
+    <li><a href="/Admin/BusinessStructure/Index"><i class="fal fa-copy"></i><span>سمت ها</span></a></li>
+    <li><a href="/Admin/Group/Index"><i class="fal fa-layer-group"></i><span>گروه های کاربری</span></a></li>
+    <li><a href="/Admin/ResourceAccessRight/Index"><i class="fal fa-shield-alt"></i><span>حقوق دسترسی</span></a></li>
+}
+
+
+<script>
+    function showTableReport() {
+        var url = '/Admin/Report/ShowTableReport';
+        displayModal(url, "xl", 'گزارش جدولی');
+    }
+
+    function showChartReport() {
+        var url = '/Admin/Report/ShowChartReport';
+        displayModal(url, "xl", 'گزارش نموداری به تفکیک ماه');
+    }
+
+    function showDateReport() {
+        var url = '/Admin/Report/ShowDateReport';
+        displayModal(url, "xl", 'گزارش نموداری به تفکیک تاریخ');
+    }
+
+    function showAllReport()
+    {
+        var url = '/Admin/Report/ShowAllReport';
+        displayModal(url, "l", 'گزارش تمامی اطلاعات');
+    }
+</script>

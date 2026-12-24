@@ -1,0 +1,19 @@
+@model AfaEnergyDashboard.Application.Report.ViewModels.OverviewBoardViewModel
+<div class="stat-grid @(Model.ConsumptionStats.Count <= 4 ? "cols-4" : "")">
+    @foreach (var stat in Model.ConsumptionStats)
+    {
+        <div class="stat-tile">
+            <label>@stat.Label (@stat.Unit)</label>
+            <b>@(stat.Value == 0 ? "" : stat.Value.ToString("N0"))</b>
+        </div>
+    }
+</div>
+<div class="stat-grid @(Model.CostStats.Count <= 4 ? "cols-4" : "")">
+    @foreach (var stat in Model.CostStats)
+    {
+        <div class="stat-tile">
+            <label>@stat.Label (@stat.Unit)</label>
+            <b>@(stat.Value == 0 ? "" : stat.Value.ToString("N0"))</b>
+        </div>
+    }
+</div>

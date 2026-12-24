@@ -1,0 +1,378 @@
+﻿
+@{
+    ViewData["Title"] = "انشعابات";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<script>
+    function openEditEnsheab(dataItem) {
+        if (!dataItem || !dataItem.Id)
+            return;
+        var url = '/Admin/Ensheab/AddEditEnsheab/' + dataItem.Id;
+        displayModal(url, "m", 'ویرایش انشعاب');
+    }
+
+    function editEnsheab(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        openEditEnsheab(dataItem);
+    }
+
+    function deleteEnsheab(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        $.confirm({
+            title: 'حذف انشعاب',
+            content: 'آیا رکورد مورد نظر حذف شود؟',
+            rtl: true,
+            type: 'red',
+            buttons: {
+                yes: {
+                    text: 'تایید',
+                    btnClass: 'btn-danger',
+                    action: function () {
+                        var formData = new FormData();
+                        formData.append('id', dataItem.Id);
+                        $.ajax('/Admin/Ensheab/DeleteEnsheab', {
+                            type: "POST",
+                            data: formData,
+                            processData: false,
+                            contentType: false,
+                            success: function (result) {
+                                if (result.Status == "ok") {
+                                    toastr.success(result.Message, 'عملیات موفق');
+                                    $('#gridEnsheab').data('kendoGrid').dataSource.read();
+                                    $('#gridEnsheab').data('kendoGrid').refresh();
+                                }
+                                else {
+                                    toastr.error(result.Message, 'خطا');
+                                }
+                            }
+                        });
+                    }
+                },
+                no: {
+                    text: 'انصراف',
+                }
+            }
+        });
+    }
+
+    function filterEnsheab() {
+        return {
+            SearchValue: $("#txtSearch").val()
+        };
+    }
+
+    function showEnsheabUploadProgress() {
+        $('#ensheabExcelUploadBar')
+            .css('width', '0%')
+            .attr('aria-valuenow', 0)
+            .text('0%');
+        $('#ensheabExcelUploadStatus').text('در حال بارگذاری فایل...');
+        $('#ensheabExcelUploadOverlay').show();
+        $('#btnUploadEnsheabExcel').prop('disabled', true);
+    }
+
+    function updateEnsheabUploadProgress(percent, statusText) {
+        var value = Math.min(100, Math.max(0, Math.round(percent)));
+        $('#ensheabExcelUploadBar')
+            .css('width', value + '%')
+            .attr('aria-valuenow', value)
+            .text(value + '%');
+
+        if (statusText) {
+            $('#ensheabExcelUploadStatus').text(statusText);
+        }
+    }
+
+    function hideEnsheabUploadProgress() {
+        $('#ensheabExcelUploadOverlay').hide();
+        $('#btnUploadEnsheabExcel').prop('disabled', false);
+    }
+
+    function uploadEnsheabExcel(file) {
+        if (!file) {
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('file', file);
+
+        showEnsheabUploadProgress();
+
+        $.ajax({
+            url: '/Admin/Ensheab/ImportFromExcel',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            xhr: function () {
+                var xhr = new window.XMLHttpRequest();
+                xhr.upload.addEventListener('progress', function (evt) {
+                    if (evt.lengthComputable) {
+                        var uploadPercent = (evt.loaded / evt.total) * 85;
+                        updateEnsheabUploadProgress(uploadPercent, 'در حال بارگذاری فایل...');
+                    }
+                }, false);
+                xhr.upload.addEventListener('load', function () {
+                    updateEnsheabUploadProgress(90, 'در حال پردازش اطلاعات...');
+                }, false);
+                return xhr;
+            },
+            success: function (result) {
+                updateEnsheabUploadProgress(100, 'پردازش با موفقیت انجام شد');
+                setTimeout(function () {
+                    hideEnsheabUploadProgress();
+
+                    if (result.Code === 'ok' || result.Code === 'warning') {
+                        if (result.Code === 'warning') {
+                            toastr.warning(result.Message, 'بارگذاری با هشدار');
+                        } else {
+                            toastr.success(result.Message, 'عملیات موفق');
+                        }
+
+                        if (result.Body && result.Body.Errors && result.Body.Errors.length > 0) {
+                            var errorMessage = result.Body.Errors.slice(0, 10).join('<br/>');
+                            if (result.Body.Errors.length > 10) {
+                                errorMessage += '<br/>...';
+                            }
+                            $.alert({
+                                title: 'جزئیات خطاها',
+                                content: errorMessage,
+                                rtl: true,
+                                type: 'orange'
+                            });
+                        }
+
+                        $('#gridEnsheab').data('kendoGrid').dataSource.read();
+                        $('#gridEnsheab').data('kendoGrid').refresh();
+                    } else {
+                        toastr.error(result.Message || 'خطا در بارگذاری فایل', 'خطا');
+                    }
+                }, 400);
+            },
+            error: function () {
+                hideEnsheabUploadProgress();
+                toastr.error('خطا در بارگذاری فایل اکسل', 'خطا');
+            }
+        });
+    }
+
+</script>
+
+<style>
+    .ensheab-excel-upload-overlay {
+        display: none;
+        position: fixed;
+        z-index: 2000;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+    }
+
+    .ensheab-excel-upload-box {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 420px;
+        max-width: 90%;
+        transform: translate(-50%, -50%);
+        padding: 20px 24px;
+        background: #fff;
+        border: 1px solid #e2e7eb;
+        border-radius: 6px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        text-align: center;
+    }
+
+    .ensheab-excel-upload-box .progress {
+        height: 22px;
+        margin-bottom: 0;
+    }
+
+    .ensheab-excel-upload-box .progress-bar {
+        line-height: 22px;
+        font-size: 12px;
+        min-width: 2.5em;
+    }
+
+    #ensheabExcelUploadStatus {
+        margin-bottom: 12px;
+        font-weight: 600;
+        color: #2d353c;
+    }
+</style>
+
+<div id="ensheabExcelUploadOverlay" class="ensheab-excel-upload-overlay">
+    <div class="ensheab-excel-upload-box">
+        <p id="ensheabExcelUploadStatus">در حال بارگذاری فایل...</p>
+        <div class="progress">
+            <div id="ensheabExcelUploadBar"
+                 class="progress-bar progress-bar-info progress-bar-striped active"
+                 role="progressbar"
+                 aria-valuenow="0"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 style="width: 0%;">0%</div>
+        </div>
+    </div>
+</div>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="page-toolbar">
+    <div class="row">
+        <div class="col-md-6">
+            <button type="button" class="btn btn-sm btn-outline btn-primary btn-modal" data-url="@Url.Action("AddEditEnsheab", "Ensheab", new { area = "Admin" })" data-title="ایجاد انشعاب جدید" data-size="m"><i class="fal fa-plus"></i> افزودن</button>
+            <a href="@Url.Action("DownloadExcelTemplate", "Ensheab", new { area = "Admin" })" class="btn btn-sm btn-outline btn-success m-l-5"><i class="fal fa-download"></i> دانلود نمونه اکسل</a>
+            <button type="button" id="btnUploadEnsheabExcel" class="btn btn-sm btn-outline btn-info m-l-5"><i class="fal fa-file-excel"></i> بارگذاری از اکسل</button>
+            <input type="file" id="fileEnsheabExcel" accept=".xlsx,.xls" style="display:none" />
+        </div>
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" id="txtSearch" placeholder="جستجو ..." class="form-control">
+                <div class="btn-group">
+                    <button type="button" id="btnFilterEnsheab" class="btn btn-sm btn-default"><i class="fal fa-search"></i></button>
+                </div>
+                <button type="button" id="removeFilter" class="btn btn-sm btn-default m-l-10"><i class="fal fa-times"></i> حذف فیلتر</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                @(Html.Kendo().Grid<AfaEnergyDashboard.Application.Ensheab.ViewModels.EnsheabViewModel>()
+                    .Name("gridEnsheab")
+                    .Columns(columns =>
+                    {
+                        columns.Bound(c => c.Id).Visible(false);
+                        columns.Bound(c => c.Company).Title("شرکت").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.EnergyCarrier).Title("حامل انرژی").Width(110).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.Subscription).Title("اشتراک").Width(110).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.ConsumptionType).Title("نوع مصرف").Width(110).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.Title).Title("عنوان تعرفه").Width(180).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.Code).Title("کد تعرفه").Width(110).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.DemandAmountContract).Title("دیماند قراردادی(کیلووات)").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.PersianExpireDateTime).Title("تاریخ انقضا پروانه").Width(120).Filterable(false)
+                            .ClientTemplate("# if(PersianExpireDateTime){# <span>#=PersianExpireDateTime#</span> #} else {# <span>-</span> #} #");
+                        columns.Bound(c => c.Number).Title("شناسه قبض").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.DemandAmountUsage).Title("دیماند مصرفی").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.Description).Title("توضیحات").Width(250).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.AttachmentOriginalFileName).Title("پیوست").Width(150).Filterable(false)
+                            .ClientTemplate("# if(AttachmentFileName){# <a href='/Admin/Ensheab/DownloadAttachment/#=Id#' target='_blank' title='#=AttachmentOriginalFileName#'><i class='fal fa-paperclip'></i> #=AttachmentOriginalFileName#</a> #} else {# <span>-</span> #} #");
+                        columns.Command(command =>
+                        {
+                            command.Custom("ویرایش").Click("editEnsheab").HtmlAttributes(new { @class = "fa-pencil" });
+                            command.Custom("حذف").Click("deleteEnsheab").HtmlAttributes(new { @class = "fa-trash-o" });
+                        }).Width(290);
+                    })
+                    .HtmlAttributes(new { @class = "grid-fullheight" })
+                    .Scrollable()
+                    .Groupable()
+                    .Filterable(x => x.Mode(GridFilterMode.Menu).Extra(false).Messages(y => y.Info("")
+                          .Filter("اعمال فیلتر")
+                          .Clear("پاک کردن")))
+                    .Filterable(x => x.Operators(o => o.ForString(str => str.Clear().Contains("شامل")
+                      .StartsWith("شروع با")
+                      .EndsWith("مختوم به")
+                      .IsEqualTo("مساوی با"))))
+                    .Filterable(x => x.Operators(o => o.ForNumber(num => num.Clear().IsEqualTo("مساوی با")
+                          .IsGreaterThan("بزرگتر از")
+                          .IsGreaterThanOrEqualTo("بزرگتر یا مساوی")
+                          .IsLessThan("کوچکتر از")
+                          .IsLessThanOrEqualTo("کوچکتر یا مساوی"))))
+                    .Pageable(pageable => pageable
+                        .Refresh(true)
+                        .PageSizes(true)
+                        .ButtonCount(5))
+                    .DataSource(dataSource => dataSource
+                        .Ajax()
+                        .PageSize(25)
+                        .Group(groups => groups.Add(c => c.Company))
+                        .Read(read => read.Action("AllEnsheab_Read", "Ensheab", new { area = "Admin" }).Data("filterEnsheab"))
+                    )
+                )
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $('#btnFilterEnsheab').on('click', function () {
+        $('#gridEnsheab').data('kendoGrid').dataSource.read({
+            SearchValue: $("#txtSearch").val()
+        })
+    });
+
+    $('#removeFilter').on('click', function () {
+        $('#txtSearch').val('');
+        $('#gridEnsheab').data('kendoGrid').dataSource.read();
+    });
+
+    $('#btnUploadEnsheabExcel').on('click', function () {
+        $('#fileEnsheabExcel').val('');
+        $('#fileEnsheabExcel').click();
+    });
+
+    $('#gridEnsheab').on('dblclick', 'tbody > tr', function (e) {
+        if ($(e.target).closest('a, button, .k-command-cell, .k-grouping-row').length)
+            return;
+        var grid = $('#gridEnsheab').data('kendoGrid');
+        if (!grid)
+            return;
+        openEditEnsheab(grid.dataItem(this));
+    });
+
+    var ensheabGrid = $('#gridEnsheab').data('kendoGrid');
+    if (ensheabGrid) {
+        ensheabGrid.tbody.find('tr:not(.k-grouping-row)').css('cursor', 'pointer');
+        ensheabGrid.bind('dataBound', function () {
+            this.tbody.find('tr:not(.k-grouping-row)').css('cursor', 'pointer');
+        });
+    }
+
+    $('#fileEnsheabExcel').on('change', function () {
+        var file = this.files[0];
+        if (!file) {
+            return;
+        }
+
+        $.confirm({
+            title: 'بارگذاری از اکسل',
+            content: 'آیا فایل انتخاب‌شده برای بارگذاری انشعابات استفاده شود؟',
+            rtl: true,
+            type: 'blue',
+            buttons: {
+                yes: {
+                    text: 'تایید',
+                    btnClass: 'btn-primary',
+                    action: function () {
+                        uploadEnsheabExcel(file);
+                    }
+                },
+                no: {
+                    text: 'انصراف'
+                }
+            }
+        });
+    });
+</script>
+
+
+
+
+
+
+

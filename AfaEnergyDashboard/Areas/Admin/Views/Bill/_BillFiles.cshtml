@@ -1,0 +1,94 @@
+@model AfaEnergyDashboard.Application.Bill.ViewModels.BillViewModel
+
+<div class="row">
+    <div class="col-md-12 mb10">
+        <label class="control-label" for="AttachmentFiles">بارگذاری فایل</label>
+        <input type="file" name="AttachmentFiles" id="AttachmentFiles" class="form-control" multiple />
+        <small class="text-muted">می‌توانید چند فایل را همزمان برای این قبض انتخاب کنید.</small>
+        @if (Model.Files != null && Model.Files.Count > 0)
+        {
+            <ul class="list-unstyled" id="billFileList" style="margin-top:8px">
+                @foreach (var file in Model.Files)
+                {
+                    <li data-file-id="@file.Id" style="margin-top:6px">
+                        <a href="@Url.Action("DownloadBillFile", "Bill", new { area = "Admin", id = file.Id })" target="_blank">
+                            <i class="fal fa-paperclip"></i> @file.OriginalFileName
+                        </a>
+                        <button type="button" class="btn btn-xs btn-danger" style="margin-right:8px" onclick="deleteBillFile(@file.Id, this)">حذف</button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<script>
+    function deleteBillFile(id, btn) {
+        $.confirm({
+            title: 'حذف فایل',
+            content: 'آیا این فایل حذف شود؟',
+            rtl: true,
+            type: 'red',
+            buttons: {
+                yes: {
+                    text: 'حذف',
+                    btnClass: 'btn-danger',
+                    action: function () {
+                        var token = $('input[name="__RequestVerificationToken"]').last().val();
+                        $.ajax({
+                            url: '/Admin/Bill/DeleteBillFile',
+                            type: 'POST',
+                            data: { id: id, __RequestVerificationToken: token },
+                            success: function (result) {
+                                if (result && (result.Status == 'ok' || result.Code == 'ok')) {
+                                    $(btn).closest('li').remove();
+                                    toastr.success(result.Message || 'فایل حذف شد', 'عملیات موفق');
+                                    try {
+                                        $('#gridBill').data('kendoGrid').dataSource.read();
+                                    } catch (ex) { }
+                                } else {
+                                    toastr.error((result && result.Message) || 'حذف انجام نشد', 'خطا');
+                                }
+                            },
+                            error: function () {
+                                toastr.error('حذف فایل انجام نشد', 'خطا');
+                            }
+                        });
+                    }
+                },
+                no: {
+                    text: 'انصراف'
+                }
+            }
+        });
+    }
+
+    function submitBillForm(form) {
+        if ($.fn.valid && !$(form).valid())
+            return;
+
+        var formData = new FormData(form);
+        formData.set('PersianPreviousReadingDate', $(form).find('input[name="PersianPreviousReadingDate"]').val() || '');
+        formData.set('PersianCurrentReadingDate', $(form).find('input[name="PersianCurrentReadingDate"]').val() || '');
+        var ensheab = $(form).find('[name="EnsheabId"]').last().val();
+        if (ensheab)
+            formData.set('EnsheabId', ensheab);
+        var carrier = $(form).find('[name="EnergyCarrierId"]').last().val();
+        if (carrier)
+            formData.set('EnergyCarrierId', carrier);
+
+        $('.modal-loading').show();
+        $.ajax({
+            url: form.action,
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: addEditBillSuccess,
+            error: function () {
+                $('.modal-loading').hide();
+                toastr.error('خطا در ذخیره اطلاعات', 'خطا');
+            }
+        });
+    }
+</script>

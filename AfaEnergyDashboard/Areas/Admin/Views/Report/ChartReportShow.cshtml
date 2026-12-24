@@ -1,0 +1,332 @@
+﻿@model List<AfaEnergyDashboard.Application.Report.ViewModels.BillReportChartViewModel>
+@{
+    ViewData["Title"] = "نمایش نموداری";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    // var stats = ViewBag.Stats as List<AfaEnergyDashboard.Application.Report.ViewModels.StatSelectionViewModel> ?? new List<AfaEnergyDashboard.Application.Report.ViewModels.StatSelectionViewModel>();
+    var stats = ViewBag.Stats as AfaEnergyDashboard.Application.Report.ViewModels.BillReportChartViewModel;
+    var comaprelist = ViewBag.Compare as List<AfaEnergyDashboard.Application.Report.ViewModels.BillReportChartViewModel>;
+    var isCompareMode = comaprelist.Any(e => e.ChartItems.Any(c => c.ChartType == "compare-line"));
+}
+
+@* <script src="~/panel/plugins/highchart/highcharts.js"></script>
+<script src="~/panel/plugins/highchart/highcharts-more.js"></script>
+<script src="~/panel/plugins/highchart/solid-gauge.js"></script>
+<script src="~/panel/plugins/highchart/data.js"></script>
+<script src="~/panel/plugins/highchart/drilldown.js"></script> *@
+<script src="~/panel/plugins/highchart/highcharts.js"></script>
+<script src="~/panel/plugins/highchart/more.js"></script>
+<script src="~/panel/plugins/highchart/solid.js"></script>
+<style>
+    .stats-section-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: #495057;
+        margin-bottom: 15px;
+        border-right: 4px solid #0e7058;
+        padding-right: 8px;
+    }
+
+    .stats-card {
+        border-radius: 14px;
+        background: #fff;
+        border: 1px solid #e4ebe8;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+        transition: all .25s ease;
+        height: 140px;
+        border: none;
+        position: relative;
+        overflow: hidden;
+        margin-bottom:14px
+    }
+
+        .stats-card::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 60px;
+            height: 60px;
+            background: rgba(14, 112, 88, 0.08);
+            border-radius: 50%;
+            transform: translate(20px,20px);
+        }
+
+        .stats-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 28px rgba(0,0,0,.08);
+        }
+
+    .stats-title {
+        font-size: 13px;
+        color: #6c757d;
+        margin-bottom: 4px;
+    }
+
+    .stats-value {
+        font-size: 26px;
+        font-weight: 700;
+        color: #1e293b;
+        letter-spacing: 0.5px;
+    }
+
+    .stats-year {
+        font-size: 11px;
+        color: #adb5bd;
+        margin-top: 6px;
+    }
+
+    .stats-icon {
+        font-size: 22px;
+        color: #0e7058;
+        margin-bottom: 6px;
+    }
+
+    #chartBranchFilters .btn {
+        margin-left: 4px;
+        margin-bottom: 4px;
+    }
+</style>
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%" class="wrapper">
+                <div class="row" style="margin-bottom:20px">
+                    <div class="col-lg-12 col-sm-12">
+                        <div class="panel panel-default">
+                            <div class="panel-heading">
+                                <div class="panel-heading-btn">
+                                    <a href="javascript:;" class="btn" data-toggle="panel-collapse"><i class="fa fa-chevron-down"></i></a>
+                                </div>
+                                <h4 class="panel-title">اطلاعات آماری</h4>
+                            </div>
+                            <div class="panel-body" style="padding-top: 18px">
+                                <div class="row" style="margin-bottom:20px">
+                                    @foreach (var ensheab in stats.Items)
+                                    {
+                                        <div class="mb-5 ml-5">
+
+                                            <div class="stats-section-title">
+                                                @ensheab.ItemTitle
+                                            </div>
+
+                                            <div class="row g-4">     
+                                                <div class="col-12">
+                                                    <div class="card stats-card shadow-sm text-center">
+                                                        <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                                                            <div class="stats-value">
+                                                                @{
+                                                                    if(ensheab.ChartType == "Month")
+                                                                    {
+                                                                        @ensheab.MonthValue.ToString("N0")
+                                                                    }
+                                                                    if (ensheab.ChartType == "Year")
+                                                                    {
+                                                                        @ensheab.FromFirstMonthUntilCurrentValue.ToString("N0")
+                                                                    }
+                                                                    if (ensheab.ChartType == "LastYear")
+                                                                    {
+                                                                        @ensheab.LastYearValue.ToString("N0")
+                                                                    }
+                                                                    if (ensheab.ChartType == "Last12Months")
+                                                                    {
+                                                                        @ensheab.Last12MonthsValue.ToString("N0")
+                                                                    }
+                                                                    if (ensheab.ChartType == "Last24Months")
+                                                                    {
+                                                                        @ensheab.Last24MonthsValue.ToString("N0")
+                                                                    }
+                                                                    if (ensheab.ChartType == "Last36Months")
+                                                                    {
+                                                                        @ensheab.Last36MonthsValue.ToString("N0")
+                                                                    }
+                                                                }
+                                                            </div>
+
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>                                    
+                                    }
+                                </div>
+                                <div class="row" style="margin-bottom:12px;">
+                                    <div class="col-md-4">
+                                        <input type="text" id="chartResultSearch" class="form-control" placeholder="جستجوی نام نمودار..." />
+                                    </div>
+                                    <div class="col-md-8" id="chartBranchFilters">
+                                        <button type="button" class="btn btn-primary btn-sm branch-filter" data-branch="">همه انشعاب‌ها</button>
+                                        @{
+                                            var branchFilters = Model
+                                                .GroupBy(e => e.EnsheabId)
+                                                .Select(g => g.First())
+                                                .ToList();
+                                        }
+                                        @foreach (var branch in branchFilters)
+                                        {
+                                            <button type="button" class="btn btn-default btn-sm branch-filter" data-branch="@branch.EnsheabId">@branch.EnsheabTitle</button>
+                                        }
+                                        <span id="chartResultEmpty" class="text-muted" style="display:none;">نموداری با این انتخاب پیدا نشد.</span>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div style="width:100%">
+                                        @if (isCompareMode)
+                                        {
+                                            var ensheab = comaprelist.First();
+                                            var categories = Enumerable.Range(1, 12).Select(m => "ماه " + m).ToList();
+
+                                            var series = ensheab.ChartItems.Select(item => new
+                                            {
+                                                name = item.ItemTitle,
+                                                data = item.MonthlyValues.OrderBy(k => k.Key).Select(v => v.Value).ToList()
+                                            }).ToList();
+
+                                            <div class="col-12" style="margin-bottom:15px">
+                                                <div class="card shadow-sm">
+                                                    <div class="card-header fw-bold bg-light">
+                                                        <i class="fa fa-chart-line text-success"></i>
+                                                        نمودار مقایسه‌ای آیتم‌ها
+                                                    </div>
+                                                    <div class="card-body">
+                                                        <div id="compareChart" style="height:450px;"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <script>
+                                                document.addEventListener("DOMContentLoaded", function () {
+                                                    Highcharts.chart('compareChart', {
+                                                        chart: { type: 'line' },
+                                                        title: { text: 'مقایسه آیتم‌ها' },
+                                                        xAxis: {
+                                                            categories: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(categories))
+                                                        },
+                                                        yAxis: {
+                                                            title: { text: 'مقدار مصرف' }
+                                                        },
+                                                        series: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(series))
+                                                    });
+                                                });
+                                            </script>
+                                        }
+                                        @{
+                                            foreach (var ensheab in Model)
+                                            {
+                                                foreach (var item in ensheab.ChartItems)
+                                                {
+                                                    var chartId = $"chart_{ensheab.EnsheabId}_{item.ItemId}";
+                                                    var dataValues = item.MonthlyValues.OrderBy(k => k.Key).Select(kv => kv.Value).ToList();
+                                                    var pieData = item.MonthlyValues.OrderBy(k => k.Key)
+                                                    .Select(kv => new object[] { $"ماه {kv.Key}", kv.Value }).ToList();
+                                                    <div class="col-md-4 mb-3 chart-result-card" style="display:inline-block" data-title="@item.ItemTitle" data-branch="@ensheab.EnsheabId">
+                                                        <div class="card shadow-sm h-100">
+                                                            <div class="card-header fw-bold bg-light small">
+                                                                <i class="fa fa-chart-column text-primary"></i>
+                                                                @item.ItemTitle
+                                                                <div class="text-muted small">@ensheab.EnsheabTitle</div>
+                                                            </div>
+                                                            <div class="card-body">
+                                                                <div id="@chartId" style="height:420px;"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <script>
+                                                        document.addEventListener("DOMContentLoaded", function() {
+                                                            Highcharts.chart('@chartId', {
+                                                                chart: { type: '@item.ChartType' },
+                                                                title: { text: '@item.ItemTitle' },
+                                                                xAxis: { categories: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(item.ChartType == "pie" ? null : Enumerable.Range(1, dataValues.Count).Select(m => "ماه " + m))) },
+                                                                yAxis: '@item.ChartType' == "pie" ? null : [{ title: { text: 'مقدار' } }],
+                                                                series: [
+                                                                    @if (item.ChartType == "pie")
+                                                                    {
+                                                                           @: { name: '@item.ItemTitle', colorByPoint: true, data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(pieData)) }
+                                                                    }
+                                                                    else if (item.ChartType == "barline")
+                                                                    {
+                                                                            @: { type: 'column', name: '@item.ItemTitle', data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(dataValues)) },
+                                                                            @if (item.HasAllowedValue)
+                                                                            {
+                                                                                    @: { type: 'spline', name: 'مجاز', data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Enumerable.Repeat(item.AllowedValue ?? 0, 12))), dashStyle: 'ShortDash', marker: { enabled: false } }
+                                                                            }
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                            @: { type: '@item.ChartType', name: '@item.ItemTitle', data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(dataValues)) }
+                                                                    }
+                                                                ]
+                                                            });
+                                                        });
+                                                    </script>
+                                                }
+                                            }
+                                        }   
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var search = document.getElementById("chartResultSearch");
+        if (!search) {
+            return;
+        }
+
+        function filterCharts() {
+            var query = (search.value || "").trim();
+            var active = document.querySelector("#chartBranchFilters .branch-filter.btn-primary");
+            var branch = active ? active.getAttribute("data-branch") || "" : "";
+            var visible = 0;
+            document.querySelectorAll(".chart-result-card").forEach(function (card) {
+                var title = card.getAttribute("data-title") || "";
+                var cardBranch = card.getAttribute("data-branch") || "";
+                var match = (!query || title.indexOf(query) >= 0) && (!branch || cardBranch === branch);
+                card.style.display = match ? "inline-block" : "none";
+                if (match) {
+                    visible++;
+                }
+            });
+            var empty = document.getElementById("chartResultEmpty");
+            if (empty) {
+                empty.style.display = visible === 0 ? "inline" : "none";
+            }
+            if (window.Highcharts && Highcharts.charts) {
+                Highcharts.charts.forEach(function (chart) {
+                    if (chart) {
+                        chart.reflow();
+                    }
+                });
+            }
+        }
+
+        search.addEventListener("input", filterCharts);
+        document.querySelectorAll("#chartBranchFilters .branch-filter").forEach(function (button) {
+            button.addEventListener("click", function () {
+                document.querySelectorAll("#chartBranchFilters .branch-filter").forEach(function (item) {
+                    item.classList.remove("btn-primary");
+                    item.classList.add("btn-default");
+                });
+                button.classList.remove("btn-default");
+                button.classList.add("btn-primary");
+                filterCharts();
+            });
+        });
+    })();
+</script>
+

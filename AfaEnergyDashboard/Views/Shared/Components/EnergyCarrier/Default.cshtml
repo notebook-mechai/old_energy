@@ -1,0 +1,15 @@
+﻿@model List<AfaEnergyDashboard.Application.EnergyCarrier.ViewModels.EnergyCarrierViewModel>
+
+@{
+    if(Model != null && Model.Any())
+    {
+        <ul class="sub-menu">
+            @{
+                foreach (var item in Model)
+                {
+                    <li><a href="/Admin/EnergyCarrierItem/Index/@item.Id">@item.Name</a></li>
+                }
+            }
+        </ul>
+    }
+}

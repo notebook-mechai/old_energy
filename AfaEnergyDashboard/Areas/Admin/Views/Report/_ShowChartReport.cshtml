@@ -1,0 +1,719 @@
+﻿@{
+    var pc = new System.Globalization.PersianCalendar();
+    var currentYear = pc.GetYear(DateTime.Now);
+
+    var years = new List<SelectListItem>();
+
+    for (int i = 0; i <= 5; i++)
+    {
+        var year = currentYear - i;
+        years.Add(new SelectListItem
+        {
+            Text = year.ToString(),
+            Value = year.ToString()
+        });
+    }
+}
+<style>
+    .card-header {
+        font-size: 15px;
+    }
+
+    .table th {
+        font-size: 13px;
+    }
+
+    .table td {
+        font-size: 13px;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+        transition: 0.2s;
+    }
+
+    .selectAllGroup {
+        cursor: pointer;
+    }
+
+    .mt0{
+        margin-top:0px !important
+    }
+
+    .item-tools .btn {
+        margin-left: 4px;
+        margin-bottom: 4px;
+    }
+
+    .group-toggle {
+        cursor: pointer;
+    }
+
+    .chart-pending td.chart-setting {
+        opacity: 0.45;
+    }
+</style>
+<div class="modal-loading"><div class="spinner"></div></div>
+<div class="modal-body">
+    <div class="row">
+        <div class="col-md-4 mb10">
+            <label class="control-label">انتخاب شرکت</label>
+            @(Html.Kendo().DropDownList()
+            .Name("CompanyId")
+            .DataTextField("Name")
+            .DataValueField("Id")
+            .OptionLabel("انتخاب کنید...")
+            .HtmlAttributes(new { style = "width:100%" })
+            .DataSource(source =>
+            {
+                source.Read(read =>
+                {
+                    read.Action("Company_Read", "Company", new { area = "Admin" });
+                });
+            })
+            )
+        </div>
+        <div class="col-md-4 mb10">
+            <label class="control-label">انتخاب حامل</label>
+            @(Html.Kendo().DropDownList()
+            .Name("EnergyCarrierId")
+            .DataTextField("Name")
+            .DataValueField("Id")
+            .OptionLabel("انتخاب کنید...")
+            .HtmlAttributes(new { style = "width:100%" })
+            .DataSource(source =>
+            {
+                source.Read(read =>
+                {
+                    read.Action("EnergyCarrier_Read", "EnergyCarrier", new { area = "Admin" });
+                });
+            })
+            )
+        </div>
+        <div class="col-md-4 mb10">
+            <label class="control-label">انتخاب سال</label>
+            @(Html.Kendo().DropDownList()
+                .Name("Year")
+                .DataTextField("Text")
+                .DataValueField("Value")
+                .BindTo(years)
+                .Value(currentYear.ToString()) 
+                .HtmlAttributes(new { style = "width: 100%" })
+            )
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12 mb10">
+            <label class="control-label">انتخاب انشعابات</label>
+            @(Html.Kendo().MultiSelect()
+            .Name("EnsheabIds")
+            .DataTextField("FullInfo")
+            .DataValueField("Id")
+            .Placeholder("انشعاب‌ها را انتخاب کنید...")
+            .HtmlAttributes(new { style = "width:100%" })
+            .DataSource(source =>
+            {
+                source.Read(read =>
+                {
+                    read.Action("EnsheabByEnergyCarrier_Read", "Ensheab", new { area = "Admin" , energycarrierId = 0});
+                });
+            })
+            )
+        </div>
+    </div>
+    <div class="row" id="itemTools" style="display:none;">
+        <div class="col-md-4 mb10">
+            <label class="control-label">جستجوی آیتم</label>
+            <input type="text" id="itemSearch" class="form-control" placeholder="نام یا کد آیتم..." />
+        </div>
+        <div class="col-md-4 mb10">
+            <label class="control-label">نوع نمودار برای آیتم‌های انتخاب‌شده</label>
+            <select id="defaultChartType" class="form-control">
+                <option value="line">خطی</option>
+                <option value="bar">میله‌ای</option>
+                <option value="barline">میله‌ای با خط مجاز مصرف</option>
+            </select>
+        </div>
+        <div class="col-md-4 mb10">
+            <label class="control-label">نمایش گروه‌ها</label>
+            <div>
+                <button type="button" id="expandAllGroups" class="btn btn-default btn-sm">باز کردن همه</button>
+                <button type="button" id="collapseAllGroups" class="btn btn-default btn-sm">بستن همه</button>
+            </div>
+        </div>
+        <div class="col-md-12 mb10 item-tools">
+            <label class="control-label">فیلتر نوع آیتم</label>
+            <div id="itemTypeFilters"></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12 mb10" id="itemsContainer" style="display:none;">
+            <label class="control-label">لیست آیتم‌ها جهت نمایش اماری</label>
+            <div id="itemsList" class="row"></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12 mb10" id="itemsChartContainer" style="display:none;">
+            <label class="control-label">لیست آیتم‌ها جهت نمایش نموداری</label>
+            <div id="itemsChartList" class="row"></div>
+        </div>
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" id="showReport" class="btn btn-primary">مشاهده</button>
+    <button type="button" class="btn btn-default modal-close pull-right" id="btnClose">خروج</button>
+</div>
+
+
+<script>
+    $(document).ready(function () {
+        $(window).keydown(function (event) {
+            if (event.keyCode == 13) {
+                event.preventDefault();
+                return false;
+            }
+        });
+    });
+
+    $(document).ready(function () {
+        var carrierDrop = $("#EnergyCarrierId").data("kendoDropDownList");
+        var companyDrop = $("#CompanyId").data("kendoDropDownList");
+        var multi = $("#EnsheabIds").data("kendoMultiSelect");
+
+        if (!carrierDrop || !multi) {
+            return;
+        }
+
+        carrierDrop.bind("change", function() {
+            var carrierId = carrierDrop.value(); 
+            var companyId = companyDrop.value();
+            multi.value([]);
+            multi.setDataSource(new kendo.data.DataSource({
+                transport: {
+                    read: {
+                        url: '@Url.Action("EnsheabByEnergyCarrierBycompany_Read", "Ensheab", new { area = "Admin" })',
+                        data: { energycarrierId: carrierId, companyId : companyId },
+                        dataType: "json"
+                    }
+                }
+            }));
+        });
+    });
+
+    $('#showReport').click(function () {
+        var statSelections = [];
+        $(".statCheckbox:checked").each(function () {
+            statSelections.push({
+                itemId: $(this).data("item"),
+                type: $(this).data("type")   
+            });
+        });
+
+        var company = $("#CompanyId").data("kendoDropDownList").value();
+        var carrier = $("#EnergyCarrierId").data("kendoDropDownList").value();
+        var ensheabs = $("#EnsheabIds").data("kendoMultiSelect").value();
+        var year = $("#Year").data("kendoDropDownList").value();
+        var compareItems = [];
+        $(".compareCheckbox:checked").each(function () {
+            compareItems.push($(this).val());
+        });
+
+        var selectedItems = [];
+        $(".itemCheckbox:checked").each(function () {
+            selectedItems.push($(this).val());
+        });
+
+        var selectedChartItems = [];
+        var selectedChartConfigs = [];
+        var invalidChart = false;
+        $(".chartItemCheckbox:checked").each(function () {
+            if (invalidChart) {
+                return false;
+            }
+            var itemId = $(this).val();
+            var chartType = $(".chartTypeSelect[data-itemid='" + itemId + "']").val();
+            var allowedValue = $(".allowedValueInput[data-itemid='" + itemId + "']").val();
+            if (chartType === "barline" && (!allowedValue || allowedValue === "")) {
+                toastr.error("برای نمودار میله‌ای با خط مجاز مصرف باید مقدار مصرف مجاز وارد شود.");
+                invalidChart = true;
+                return false;
+            }
+            selectedChartItems.push(itemId);
+            selectedChartConfigs.push({
+                itemId: itemId,
+                chartType: chartType,
+                allowedValue: allowedValue ?? ""
+            });
+        });
+        if (invalidChart) {
+            return;
+        }
+
+        if (!company) {
+            toastr.error('لطفاً شرکت را انتخاب کنید.');
+            return;
+        }
+
+        if (!carrier) {
+            toastr.error('لطفاً حامل انرژی را انتخاب کنید.');
+            return;
+        }
+
+        if (!ensheabs || ensheabs.length === 0) {
+            toastr.error('لطفاً حداقل یک انشعاب انتخاب کنید.');
+            return;
+        }
+
+        if (!selectedItems || selectedItems.length === 0) {
+            toastr.error('لطفاً حداقل یک آیتم انتخاب کنید.');
+            return;
+        }
+
+        if (!selectedChartItems || selectedChartItems.length === 0) {
+            toastr.error('لطفاً حداقل یک آیتم نموداری را انتخاب کنید.');
+            return;
+        }
+
+        if (compareItems.length === 1) {
+            toastr.error("برای مقایسه حداقل دو آیتم انتخاب کنید.");
+            return;
+        }
+
+        if (compareItems.length > 8) {
+            toastr.error("برای خوانایی نمودار، حداکثر ۸ آیتم را مقایسه کنید.");
+            return;
+        }
+
+        // var url = '@Url.Action("ChartReportView", "Report", new { area = "Admin" })'
+        //     + '?year=' + year
+        //     + '&ensheabIds=' + ensheabs.join(',')
+        //     + '&itemIds=' + selectedItems.join(',')
+        //     + '&itemchartIds=' + selectedChartItems.join(',')
+        //     + '&chartTypes=' + selectedChartTypes.join(',');
+
+        // window.location.href = url;
+
+        $.ajax({
+            url: '@Url.Action("ChartReportView", "Report", new { area = "Admin" })',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                year: year,
+                ensheabIds: ensheabs,
+                itemIds: selectedItems,
+                chartConfigs: selectedChartConfigs,
+                stats: statSelections,
+                CompareItemIds: compareItems
+            }),
+            success: function (result) {
+                 if (result.redirectUrl) {
+                    window.location.href = result.redirectUrl;
+                }
+            }
+        });
+    });
+
+    function escHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function escAttr(value) {
+        return escHtml(value);
+    }
+
+    function applyItemFilter() {
+        var query = ($("#itemSearch").val() || '').trim().toLowerCase();
+        var type = $("#itemTypeFilters .type-filter.active").attr("data-type") || '';
+
+        $(".item-row").each(function () {
+            var title = String($(this).attr("data-title") || '').toLowerCase();
+            var code = String($(this).attr("data-code") || '').toLowerCase();
+            var rowType = String($(this).attr("data-type") || '');
+            var match = (!query || title.indexOf(query) >= 0 || code.indexOf(query) >= 0)
+                && (!type || rowType === type);
+            $(this).toggleClass("is-filtered-out", !match).toggle(match);
+        });
+
+        $(".item-group").each(function () {
+            var visible = $(this).find(".item-row").not(".is-filtered-out").length;
+            $(this).toggle(visible > 0);
+            $(this).find(".visible-count").text(visible);
+        });
+    }
+
+    function setGroupBodies(open) {
+        $(".group-body").toggle(open);
+        $(".group-toggle .chevron")
+            .toggleClass("fa-chevron-up", open)
+            .toggleClass("fa-chevron-down", !open);
+    }
+
+    function syncChartRow(checkbox) {
+        var itemId = $(checkbox).val();
+        var selected = $(checkbox).is(":checked");
+        var row = $(checkbox).closest("tr");
+        var chartType = $(".chartTypeSelect[data-itemid='" + itemId + "']");
+        var compare = $(".compareCheckbox[value='" + itemId + "']");
+        row.toggleClass("chart-pending", !selected);
+        chartType.prop("disabled", !selected);
+        compare.prop("disabled", !selected);
+        if (selected) {
+            chartType.val($("#defaultChartType").val()).trigger("change");
+        } else {
+            compare.prop("checked", false);
+            $(".allowedValueInput[data-itemid='" + itemId + "']").prop("disabled", true).val("");
+        }
+    }
+
+    $(document).ready(function() {
+        var multi = $("#EnsheabIds").data("kendoMultiSelect");
+        var companyDrop = $("#CompanyId").data("kendoDropDownList");
+
+        multi.bind("change", function() {
+            var selectedEnsheabs = multi.value();
+            var selectedCompany = companyDrop.value();
+
+            if (!selectedEnsheabs || selectedEnsheabs.length === 0) {
+                $("#itemTools").hide();
+                $("#itemsContainer").hide();
+                $("#itemsChartContainer").hide();
+                $("#itemsList").empty();
+                $("#itemsChartList").empty();
+                $("#itemSearch").val("");
+                return;
+            }
+
+            $.ajax({
+                url: '@Url.Action("EnergyCarrierItemsByEnsheabs_Read", "Report", new { area = "Admin" })',
+                type: 'GET',
+                traditional: true, 
+                data: { 
+                    ensheabIds: selectedEnsheabs,
+                    companyId: selectedCompany
+                },
+                success: function(items) {
+
+                    var htmlTable = '';
+                    var htmlChart = '';
+
+                    if (!items || items.length === 0) {
+                        $("#itemsList").html('<p class="text-danger">هیچ آیتمی یافت نشد.</p>');
+                        $("#itemsChartList").html('<p class="text-danger">هیچ آیتمی یافت نشد.</p>');
+                        $("#itemTools").hide();
+                        $("#itemsContainer").show();
+                        $("#itemsChartContainer").show();
+                        return;
+                    }
+
+                    var typeSet = {};
+                    items.forEach(function (item) {
+                        if (item.Type) {
+                            typeSet[item.Type] = true;
+                        }
+                    });
+                    var typeHtml = '<button type="button" class="btn btn-primary btn-xs type-filter active" data-type="">همه</button>';
+                    Object.keys(typeSet).forEach(function (typeName) {
+                        typeHtml += '<button type="button" class="btn btn-default btn-xs type-filter" data-type="' + escAttr(typeName) + '">' + escHtml(typeName) + '</button>';
+                    });
+                    $("#itemTypeFilters").html(typeHtml);
+                    $("#itemSearch").val("");
+                    $("#itemTools").show();
+
+                    var multi = $("#EnsheabIds").data("kendoMultiSelect");
+                    var selectedData = multi.dataItems();
+                    var ensheabNames = {};
+                    selectedData.forEach(function(e) {
+                        ensheabNames[e.Id] = e.FullInfo;
+                    });
+
+                    var grouped = {};
+
+                    items.forEach(function(item) {
+                        if (!grouped[item.EnsheabId]) {
+                            grouped[item.EnsheabId] = [];
+                        }
+                        grouped[item.EnsheabId].push(item);
+                    });
+
+                    var groupKeys = Object.keys(grouped);
+                    groupKeys.forEach(function(ensheabId) {
+
+                        var groupItems = grouped[ensheabId].slice().sort(function (a, b) {
+                            var orderA = a.DisplayOrder || 0;
+                            var orderB = b.DisplayOrder || 0;
+                            if (orderA !== orderB) return orderA - orderB;
+                            return (a.Title || '').localeCompare(b.Title || '', 'fa');
+                        });
+                        var ensheabTitle = ensheabNames[ensheabId] ?? ("انشعاب " + ensheabId);
+                        var bodyStyle = groupKeys.length > 1 ? 'display:none;' : '';
+
+                        htmlTable += `
+                            <div class="card mb-4 shadow-sm item-group" style="width:100%" data-group="${ensheabId}">
+                                <div class="card-header bg-light d-flex justify-content-between group-toggle">
+                                    <span class="fw-bold">
+                                        <i class="fa fa-plug text-warning"></i>
+                                        ${escHtml(ensheabTitle)}
+                                    </span>
+                                    <span>
+                                        <span class="badge bg-primary">
+                                            <span class="visible-count">${groupItems.length}</span> آیتم
+                                        </span>
+                                        <i class="fa ${groupKeys.length > 1 ? 'fa-chevron-down' : 'fa-chevron-up'} chevron"></i>
+                                    </span>
+                                </div>
+
+                                <div class="group-body" style="${bodyStyle}">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width:50px">
+                                                    <input type="checkbox" class="selectAllGroup mt0" data-group="${ensheabId}">
+                                                </th>
+                                                <th>نام آیتم</th>
+                                                <th>کد</th>
+                                                <th>نوع</th>
+                                                <th>این ماه</th>
+                                                <th>از اول سال</th>
+                                                <th>دوره مشابه سال قبل</th>
+                                                <th>12 ماه گذشته</th>
+                                                <th>24 ماه گذشته</th>
+                                                <th>36 ماه گذشته</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                        `;
+
+                        htmlChart += `
+                            <div class="card mb-4 shadow-sm item-group" style="width:100%" data-group="${ensheabId}">
+                                <div class="card-header bg-light d-flex justify-content-between group-toggle">
+                                    <span class="fw-bold">
+                                        <i class="fa fa-chart-bar text-success"></i>
+                                        ${escHtml(ensheabTitle)}
+                                    </span>
+                                    <span>
+                                        <span class="badge bg-success">
+                                            <span class="visible-count">${groupItems.length}</span> آیتم
+                                        </span>
+                                        <i class="fa ${groupKeys.length > 1 ? 'fa-chevron-down' : 'fa-chevron-up'} chevron"></i>
+                                    </span>
+                                </div>
+
+                                <div class="group-body" style="${bodyStyle}">
+                                <p class="text-muted small" style="margin:8px 12px 0;">نوع نمودار، مصرف مجاز و مقایسه بعد از انتخاب آیتم فعال می‌شود.</p>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width:50px">
+                                                    <input type="checkbox" class="selectAllGroupChart mt0" data-group="${ensheabId}">
+                                                </th>
+                                                <th>نام آیتم</th>
+                                                <th>کد</th>
+                                                <th>نوع</th>
+                                                <th>نوع نمودار</th>
+                                                <th>مقدار مصرف مجاز</th>
+                                                <th>مقایسه</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                        `;
+
+                        groupItems.forEach(function(item) {
+                            var rowMeta = `data-title="${escAttr(item.Title)}" data-code="${escAttr(item.Code)}" data-type="${escAttr(item.Type)}"`;
+
+                             htmlTable += `
+                                <tr class="item-row" ${rowMeta}>
+                                    <td>
+                                        <input type="checkbox"
+                                               class="form-check-input itemCheckbox mt0 group_${ensheabId}"
+                                               value="${item.Id}">
+                                    </td>
+                                    <td class="fw-bold">${escHtml(item.Title)}</td>
+                                    <td>${escHtml(item.Code ?? '-')}</td>
+                                    <td>${escHtml(item.Type ?? '-')}</td>
+                                    <td><input type="checkbox" class="statCheckbox" data-item="${item.Id}" data-type="Month"></td>
+                                    <td><input type="checkbox" class="statCheckbox" data-item="${item.Id}" data-type="Year"></td>
+                                    <td><input type="checkbox" class="statCheckbox" data-item="${item.Id}" data-type="LastYear"></td>
+                                    <td><input type="checkbox" class="statCheckbox" data-item="${item.Id}" data-type="Last12Months"></td>
+                                    <td><input type="checkbox" class="statCheckbox" data-item="${item.Id}" data-type="Last24Months"></td>
+                                    <td><input type="checkbox" class="statCheckbox" data-item="${item.Id}" data-type="Last36Months"></td>
+                                </tr>
+                                `;
+
+                            htmlChart += `
+                                <tr class="item-row chart-pending" ${rowMeta}>
+                                    <td>
+                                        <input type="checkbox"
+                                               class="form-check-input chartItemCheckbox mt0 chart_group_${ensheabId}"
+                                               value="${item.Id}">
+                                    </td>
+                                    <td class="fw-bold">${escHtml(item.Title)}</td>
+                                    <td>${escHtml(item.Code ?? '-')}</td>
+                                    <td>${escHtml(item.Type ?? '-')}</td>
+                                    <td class="chart-setting">
+                                        <select class="form-control chartTypeSelect" data-itemid="${item.Id}" disabled>
+                                            <option value="line">خطی</option>
+                                            <option value="bar">میله ای</option>
+                                            <option value="barline">میله ای با خط مجاز مصرف</option>
+                                        </select>
+                                    </td>
+                                    <td class="chart-setting">
+                                        <input type="number"
+                                               class="form-control allowedValueInput"
+                                               data-itemid="${item.Id}"
+                                               placeholder="مقدار..."
+                                               disabled />
+                                    </td>
+                                    <td class="chart-setting">
+                                        <input type="checkbox"
+                                               class="compareCheckbox"
+                                               value="${item.Id}"
+                                               disabled>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+
+                        htmlTable += `
+                                    </tbody>
+                                </table>
+                            </div>
+                            </div>
+                        </div>
+                        `;
+
+                        htmlChart += `
+                                    </tbody>
+                                </table>
+                            </div>
+                            </div>
+                        </div>
+                        `;
+                    });
+
+                    $("#itemsList").html(htmlTable);
+                    $("#itemsChartList").html(htmlChart);
+                    $("#itemsContainer").show();
+                    $("#itemsChartContainer").show();
+                },
+                error: function(){
+                    alert('خطا در دریافت لیست ایتم‌ها');
+                }
+            });
+        });
+
+        $(document).off("change", ".chartTypeSelect");
+        $(document).on("change", ".chartTypeSelect", function () {
+
+            var itemId = $(this).data("itemid");
+            var selectedType = $(this).val();
+            var input = $(".allowedValueInput[data-itemid='" + itemId + "']");
+            var selected = $(".chartItemCheckbox[value='" + itemId + "']").is(":checked");
+
+            if (selected && selectedType === "barline") {
+                input.prop("disabled", false);
+            } else {
+                input.prop("disabled", true);
+                if (selectedType !== "barline") {
+                    input.val("");
+                }
+            }
+        });
+    });
+
+    $(document).on("input", "#itemSearch", applyItemFilter);
+
+    $(document).on("click", ".type-filter", function () {
+        $(".type-filter").removeClass("btn-primary active").addClass("btn-default");
+        $(this).removeClass("btn-default").addClass("btn-primary active");
+        applyItemFilter();
+    });
+
+    $(document).on("click", "#expandAllGroups", function () {
+        setGroupBodies(true);
+    });
+
+    $(document).on("click", "#collapseAllGroups", function () {
+        setGroupBodies(false);
+    });
+
+    $(document).on("click", ".group-toggle", function (e) {
+        if ($(e.target).is("input, select, button")) {
+            return;
+        }
+        var body = $(this).closest(".card").children(".group-body");
+        var open = !body.is(":visible");
+        body.toggle(open);
+        $(this).find(".chevron").toggleClass("fa-chevron-up", open).toggleClass("fa-chevron-down", !open);
+    });
+
+    $(document).on("change", "#defaultChartType", function () {
+        var chartType = $(this).val();
+        $(".chartItemCheckbox:checked").each(function () {
+            $(".chartTypeSelect[data-itemid='" + $(this).val() + "']").val(chartType).trigger("change");
+        });
+    });
+
+    $(document).on("change", ".compareCheckbox", function () {
+        if ($(".compareCheckbox:checked").length > 8) {
+            $(this).prop("checked", false);
+            toastr.error("برای خوانایی نمودار، حداکثر ۸ آیتم را مقایسه کنید.");
+        }
+    });
+
+    $(document).on('change', '.selectAllGroup', function () {
+        var groupId = $(this).data('group');
+        var isChecked = $(this).is(':checked');
+        $('.group_' + groupId).each(function () {
+            if ($(this).closest('tr').hasClass('is-filtered-out')) {
+                return;
+            }
+            $(this).prop('checked', isChecked);
+        });
+    });
+
+    $(document).on('change', '.selectAllGroupChart', function () {
+        var groupId = $(this).data('group');
+        var isChecked = $(this).is(':checked');
+        $('.chart_group_' + groupId).each(function () {
+            if ($(this).closest('tr').hasClass('is-filtered-out')) {
+                return;
+            }
+            $(this).prop('checked', isChecked);
+            syncChartRow(this);
+        });
+    });
+
+    $(document).on('change', '.itemCheckbox', function () {
+        var classes = $(this).attr('class').split(' ');
+        var groupClass = classes.find(c => c.startsWith('group_'));
+        if (!groupClass) return;
+        var groupId = groupClass.replace('group_', '');
+        var boxes = $('.' + groupClass).filter(function () {
+            return !$(this).closest('tr').hasClass('is-filtered-out');
+        });
+        var selectAll = $('.selectAllGroup[data-group="' + groupId + '"]');
+        selectAll.prop('checked', boxes.length > 0 && boxes.length === boxes.filter(':checked').length);
+    });
+
+    $(document).on('change', '.chartItemCheckbox', function () {
+        syncChartRow(this);
+        var classes = $(this).attr('class').split(' ');
+        var groupClass = classes.find(c => c.startsWith('chart_group_'));
+        if (!groupClass) return;
+        var groupId = groupClass.replace('chart_group_', '');
+        var boxes = $('.' + groupClass).filter(function () {
+            return !$(this).closest('tr').hasClass('is-filtered-out');
+        });
+        var selectAll = $('.selectAllGroupChart[data-group="' + groupId + '"]');
+        selectAll.prop('checked', boxes.length > 0 && boxes.length === boxes.filter(':checked').length);
+    });
+</script>
+
+
+

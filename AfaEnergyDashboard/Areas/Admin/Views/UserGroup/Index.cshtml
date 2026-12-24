@@ -1,0 +1,213 @@
+﻿
+@model AfaEnergyDashboard.Application.UserGroup.ViewModels.UserGroupViewModelDto
+@{
+    ViewData["Title"] = "کاربران " + ViewBag.Title;
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<link href="/panel/css/usergroup.css" rel="stylesheet" />
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                <div class="p-15">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <h4 class="panel-title">@ViewBag.Title</h4>
+                        </div>
+                        <div class="panel-body">
+                            <div class="row">
+                                <input class="form-check-input ms-2" type="hidden" id="groupId" name="groupId" value="@ViewBag.GroupId">
+                                <div class="col-md-5">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <h6 class="mb-0">کاربران</h6>
+                                                <label class="small mb-0">
+                                                    <input type="checkbox" id="selectAllUsers" class="form-check-input ms-1" style="position: relative;left: 23px;top: 2px;">
+                                                    انتخاب همه
+                                                </label>
+                                            </div>
+                                            <input type="text" id="searchUsers"
+                                                   class="form-control form-control-sm"
+                                                   placeholder="جستجوی کاربر..." />
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="users" class="list-group list-box">
+                                                @foreach (var user in Model.Users)
+                                                {
+                                                    <label class="list-group-item">
+                                                        <input class="form-check-input ms-2 user-checkbox" type="checkbox" value="@user.Id" data-name="@user.FullName">
+                                                        @user.FullName
+                                                    </label>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-1">
+                                    <div class="d-flex justify-content-center mb-3" style="position:relative;top:20%">
+                                        <button id="btnAssign" class="btn btn-success btn-transfer" type="button">انتقال</button>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0">کاربران در گروه‌ها</h6>
+                                            <input type="text"
+                                                   id="searchAssigned"
+                                                   class="form-control form-control-sm w-50"
+                                                   placeholder="جستجو ..." />
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="list-group list-box1" id="assignedList">
+                                                @foreach (var item in Model.AssignedUsers)
+                                                {
+                                                    <div class="mb-2 group-block">
+                                                        <div class="list-group-item d-flex justify-content-between align-items-center"
+                                                             data-userid="@item.UserId" data-groupid="@item.GroupId">
+                                                            <span class="user-name">@item.User</span>
+                                                            <button class="btn btn-sm btn-danger btn-delete">حذف</button>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    $(document).ready(function(){
+        $("#btnAssign").click(function () {
+            let group = $("#groupId").val();
+            let userIds = [];
+            $("#users input:checked").each(function () {
+                userIds.push($(this).val());
+            });
+
+            if (group.length === 0) {
+                toastr.error('لطفاً یک گروه انتخاب کنید.', 'خطا');
+                return;
+            }
+            if (userIds.length === 0) {
+                toastr.error('لطفاً حداقل یک کاربر انتخاب کنید.', 'خطا');
+                return;
+            }
+
+            $.post("/Admin/UserGroup/Assign", { groupId: group, userIds: userIds }, function (data) {
+                if (data && Array.isArray(data.Body)) {
+                    data.Body.forEach(item => {
+                        let groupBlock = $(`#assignedList .group-block[data-groupid='${item.GroupId}']`);
+
+                        if (groupBlock.length === 0) {
+                            groupBlock = $(`
+                                <div class="mb-2 group-block" data-groupid="${item.GroupId}">
+                                </div>
+                            `);
+                            $("#assignedList").append(groupBlock);
+                        }
+
+                        groupBlock.append(`
+                            <div class="list-group-item d-flex justify-content-between align-items-center"
+                                 data-userid="${item.UserId}" data-groupid="${item.GroupId}">
+                                <span class="user-name">${item.User}</span>
+                                <button class="btn btn-sm btn-danger btn-delete">حذف</button>
+                            </div>
+                        `);
+                    });
+                    toastr.success('اطلاعات با موفقیت ذخیره شد', 'عملیات موفق');
+                } else {
+                    console.warn("پاسخ سرور داده مورد انتظار نبود:", data);
+                }
+
+                $("#users input:checked").prop("checked", false);
+            });
+        });
+
+        $(document).on("click", ".btn-delete", function () {
+            let row = $(this).closest(".list-group-item");
+            let userId = row.data("userid");
+            let groupId = row.data("groupid");
+            $.confirm({
+                title: 'حذف اطلاعات',
+                content: 'آیا اطلاعات حذف شود؟',
+                rtl: true,
+                type: 'red',
+                buttons: {
+                    yes: {
+                        text: 'تایید',
+                        btnClass: 'btn-danger',
+                        action: function () {
+
+
+                            $.post("/Admin/UserGroup/Delete", { userId: userId, groupId: groupId }, function (res) {
+                                if (res.Status == 'ok') row.remove();
+                            });
+                        }
+                    },
+                    no: {
+                        text: 'انصراف',
+                    }
+                }
+            });
+        })
+
+        $(document).on("change", "#selectAllUsers", function () {
+            let isChecked = $(this).is(":checked");
+            $("#users .user-checkbox").prop("checked", isChecked);
+        });
+
+        $(document).on("change", "#users .user-checkbox", function () {
+            let total = $("#users .user-checkbox").length;
+            let checked = $("#users .user-checkbox:checked").length;
+            $("#selectAllUsers").prop("checked", total === checked);
+        });
+
+        $("#searchUsers").on("keyup", function () {
+            let value = $(this).val().toLowerCase();
+            $("#users .list-group-item").filter(function () {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+            });
+        });
+
+        $("#searchAssigned").on("keyup", function () {
+            let value = $(this).val().toLowerCase();
+
+            $("#assignedList .group-block").each(function () {
+                let groupTitle = $(this).find(".group-title").text().toLowerCase();
+                let matchGroup = groupTitle.indexOf(value) > -1;
+                let matchUser = false;
+
+                if (matchGroup) {
+                    $(this).show();
+                    $(this).find(".list-group-item").show();
+                } else {
+                    $(this).find(".list-group-item").each(function () {
+                        let userName = $(this).find(".user-name").text().toLowerCase();
+                        let isMatch = userName.indexOf(value) > -1;
+                        $(this).toggle(isMatch);
+                        if (isMatch) matchUser = true;
+                    });
+                    $(this).toggle(matchUser);
+                }
+            });
+        });
+
+    })
+</script>

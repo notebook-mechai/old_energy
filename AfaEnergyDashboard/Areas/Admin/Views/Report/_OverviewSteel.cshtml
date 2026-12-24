@@ -1,0 +1,74 @@
+@model AfaEnergyDashboard.Application.Report.ViewModels.OverviewBoardViewModel
+@{
+    var gridClass = Model.CarrierKind == "water" ? "steel-water" : Model.CarrierKind == "gas" ? "steel-gas" : "power";
+}
+<article class="overview-board">
+    <div class="overview-header">
+        <div>
+            <div class="overview-code">@Model.HeaderCode</div>
+            @if (!string.IsNullOrWhiteSpace(Model.ContractText))
+            {
+                <div class="overview-sub">@Model.ContractText</div>
+            }
+        </div>
+        <div>
+            <h3>@Model.CompanyName</h3>
+            @if (!string.IsNullOrWhiteSpace(Model.SubscriptionTitle))
+            {
+                <div class="overview-sub">@Model.SubscriptionTitle</div>
+            }
+        </div>
+    </div>
+
+    @if (Model.ShowGauge)
+    {
+        <div class="power-top">
+            <div class="gauge-card">
+                <div id="@Model.GaugeId" style="height:170px;"></div>
+                <div class="overview-note">تعداد مگاوات<br />@Model.GaugePercent.ToString("N0")%</div>
+            </div>
+            <div class="stats-wrap">
+                @await Html.PartialAsync("_OverviewStats", Model)
+            </div>
+        </div>
+    }
+    else
+    {
+        @await Html.PartialAsync("_OverviewStats", Model)
+    }
+
+    @if (Model.Highlights.Count > 0)
+    {
+        <div class="steel-highlights">
+            @foreach (var item in Model.Highlights)
+            {
+                <span>@item.Label @item.Value.ToString("N2")%</span>
+            }
+        </div>
+    }
+
+    <div class="chart-grid @gridClass">
+        @foreach (var chart in Model.Charts)
+        {
+            <div class="chart-card @(chart.Size == "wide" ? "wide" : "")">
+                <div id="@chart.Id" style="height:@(chart.Size == "wide" ? "300px" : "260px");"></div>
+            </div>
+        }
+    </div>
+
+    @if (Model.MiniCharts.Count > 0)
+    {
+        <div class="overview-note">سایر قسمت‌ها</div>
+        <div class="mini-row">
+            @foreach (var chart in Model.MiniCharts)
+            {
+                var total = Model.MiniTotals.FirstOrDefault(item => item.Label == chart.Title);
+                <div class="mini-card">
+                    <b>@(total == null || total.Value == 0 ? "" : total.Value.ToString("N0"))</b>
+                    <div id="@chart.Id" style="height:140px;"></div>
+                </div>
+            }
+        </div>
+    }
+    @await Html.PartialAsync("_OverviewItems", Model)
+</article>

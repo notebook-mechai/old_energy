@@ -1,0 +1,100 @@
+﻿.bill-summary-card {
+    background: linear-gradient(135deg, #f8fafc, #ffffff);
+}
+
+.info-row {
+    display: inline-grid;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px dashed #e5e7eb;
+    font-size: 14px;
+}
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-row span {
+        color: #6b7280;
+    }
+
+.bill-summary {
+    padding: 16px;
+    background: #f9fafb;
+    border-radius: 10px;
+}
+
+.summary-item small {
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.summary-item div {
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.bill-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 10px;
+    transition: 0.2s;
+}
+
+    .bill-item:hover {
+        border-color: #d1d5db;
+    }
+
+.item-title {
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.bill-header {
+    padding: 20px;
+    background: #f2faf2;
+}
+
+.bill-header-title {
+    font-weight: 600;
+    font-size: 16px;
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 8px;
+}
+
+.bill-meta label {
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 4px;
+}
+
+.bill-meta div {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.bill-table th {
+    background: #f3f4f6;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.bill-table td {
+    font-size: 14px;
+}
+
+.bg-success-light {
+    background: #e6f4ea;
+    color: #1b5e20;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.bg-warning-light {
+    background: #fff8e1;
+    color: #8d6e63;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+}

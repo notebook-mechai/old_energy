@@ -1,0 +1,793 @@
+﻿@model List<AfaEnergyDashboard.Application.Ensheab.ViewModels.EnsheabViewModel>
+@using AfaEnergyDashboard.Application.Unit.ViewModels
+@{
+    ViewData["Title"] = ViewBag.Energycarrier;
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var ensheabList = Model.Where(x => x.EnergyCarrierId == ViewBag.EnergycarrierId).ToList();
+    var units = ViewBag.Units as List<UnitViewModel> ?? new List<UnitViewModel>();
+}
+
+<link href="~/panel/css/energyitems.css" rel="stylesheet" />
+<link href="~/panel/plugins/jdp/jalalidatepicker.min.css" rel="stylesheet" />
+<script src="~/panel/plugins/jdp/jalalidatepicker.min.js"></script>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item"><a href="/Admin/EnergyCarrier/Index">حامل‌های انرژی</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">@ViewBag.Title</h1>
+</div>
+
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                <div class="container-fluid py-4 energy-page">
+
+                    <div class="energy-page-intro">
+                        <div class="energy-page-intro-icon">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <div class="energy-page-intro-text">
+                            <h6>مدیریت آیتم‌های @ViewBag.Energycarrier</h6>
+                            <p>ابتدا یک انشعاب را انتخاب کنید، سپس آیتم‌های مربوط به آن را اضافه یا ویرایش نمایید.</p>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <!-- انشعاب‌ها -->
+                        <div class="col-lg-5 col-xl-5">
+                            <div class="card energy-card shadow-lg">
+                                <div class="card-header energy-header">
+                                    <h5 class="energy-header-title">
+                                        <i class="fas fa-plug"></i>
+                                        لیست انشعاب‌ها
+                                    </h5>
+                                    <span class="energy-badge" id="ensheabCountBadge">@ensheabList.Count انشعاب</span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="energy-search-wrap">
+                                        <i class="fal fa-search"></i>
+                                        <input type="text"
+                                               id="searchEnsheab"
+                                               class="form-control energy-search-input"
+                                               placeholder="جستجو در انشعاب‌ها..." />
+                                    </div>
+                                    <div class="ensheab-list-scroll" id="ensheabListContainer">
+                                        @if (ensheabList.Any())
+                                        {
+                                            foreach (var ensheab in ensheabList)
+                                            {
+                                                var ensheabLabel = string.Join(" - ", new[] { ensheab.Company, ensheab.ConsumptionType, ensheab.Subscription, ensheab.Code }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                                                <div class="ensheab-card"
+                                                     data-id="@ensheab.Id"
+                                                     data-label="@ensheabLabel"
+                                                     data-search="@($"{ensheab.Company} {ensheab.ConsumptionType} {ensheab.Code} {ensheab.Subscription} {ensheab.Number}")"
+                                                     onclick="selectEnsheab(@ensheab.Id, this)">
+                                                    <div class="radio-custom"></div>
+                                                    <div class="ensheab-info">
+                                                        <div class="ensheab-title">@ensheab.Company</div>
+                                                        <div class="ensheab-meta">
+                                                            @if (!string.IsNullOrEmpty(ensheab.ConsumptionType))
+                                                            {
+                                                                <span class="ensheab-tag">
+                                                                    <span class="ensheab-tag-label">نوع مصرف</span>
+                                                                    <span class="ensheab-tag-value">@ensheab.ConsumptionType</span>
+                                                                </span>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(ensheab.Code))
+                                                            {
+                                                                <span class="ensheab-tag">
+                                                                    <span class="ensheab-tag-label">کد تعرفه</span>
+                                                                    <span class="ensheab-tag-value">@ensheab.Code</span>
+                                                                </span>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(ensheab.Subscription))
+                                                            {
+                                                                <span class="ensheab-tag">
+                                                                    <span class="ensheab-tag-label">اشتراک</span>
+                                                                    <span class="ensheab-tag-value">@ensheab.Subscription</span>
+                                                                </span>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(ensheab.Number))
+                                                            {
+                                                                <span class="ensheab-tag">
+                                                                    <span class="ensheab-tag-label">شناسه قبض</span>
+                                                                    <span class="ensheab-tag-value">@ensheab.Number</span>
+                                                                </span>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                    <button type="button"
+                                                            class="btn-ensheab-copy"
+                                                            title="کپی اطلاعات"
+                                                            onclick="copyItems(@ensheab.Id, event)">
+                                                        <i class="fal fa-copy"></i>
+                                                        <span>کپی اطلاعات</span>
+                                                    </button>
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <div class="energy-empty-state" id="ensheabEmptyState">
+                                                <i class="fas fa-plug"></i>
+                                                <h6>انشعابی یافت نشد</h6>
+                                                <p>برای این حامل انرژی هنوز انشعابی ثبت نشده است.</p>
+                                            </div>
+                                        }
+                                        <div class="energy-empty-state" id="ensheabNoResult" style="display:none;">
+                                            <i class="fal fa-search"></i>
+                                            <h6>نتیجه‌ای یافت نشد</h6>
+                                            <p>عبارت جستجو را تغییر دهید.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- آیتم‌ها -->
+                        <div class="col-lg-7 col-xl-7">
+                            <div class="card energy-card shadow-lg">
+                                <div class="card-header energy-header">
+                                    <h5 class="energy-header-title">
+                                        <i class="fas fa-list-ul"></i>
+                                        آیتم‌های انشعاب
+                                    </h5>
+                                    <span class="energy-badge" id="itemsCountBadge">۰ آیتم</span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="energy-form-panel" id="itemFormPanel">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="energy-form-label" for="newItemTitle">عنوان آیتم</label>
+                                                <input type="text"
+                                                       id="newItemTitle"
+                                                       class="form-control modern-input"
+                                                       placeholder="مثال: هزینه انرژی" />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="energy-form-label" for="newItemCode">کد آیتم</label>
+                                                <input type="text"
+                                                       id="newItemCode"
+                                                       class="form-control modern-input"
+                                                       placeholder="مثال: ENERGYPRICE" />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="energy-form-label">نوع آیتم</label>
+                                                @(Html.Kendo().DropDownList()
+                                                    .Name("Type")
+                                                    .DataTextField("Text")
+                                                    .DataValueField("Value")
+                                                    .BindTo(new List<SelectListItem>() {
+                                                        new SelectListItem() { Text = "ثابت", Value = "ثابت" },
+                                                        new SelectListItem() { Text = "فرمول", Value = "فرمول" }
+                                                    })
+                                                    .HtmlAttributes(new { style = "width: 100%" })
+                                                )
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="energy-form-label">واحد</label>
+                                                @(Html.Kendo().DropDownList()
+                                                    .Name("UnitId")
+                                                    .OptionLabel("انتخاب واحد...")
+                                                    .DataTextField("Title")
+                                                    .DataValueField("Id")
+                                                    .BindTo(units)
+                                                    .HtmlAttributes(new { style = "width: 100%" })
+                                                )
+                                            </div>
+                                            <div class="col-md-6" id="formulaFieldWrap" style="display:none;">
+                                                <label class="energy-form-label" for="newItemFormula">فرمول محاسبه</label>
+                                                <input type="text"
+                                                       id="newItemFormula"
+                                                       class="form-control modern-input"
+                                                       placeholder="مثال: max(V19*0.9,W19) یا if(W29>V29,U29,0)"
+                                                       dir="ltr" />
+                                            </div>
+                                            <div class="col-md-6" id="formulaDateFieldWrap" style="display:none;">
+                                                <label class="energy-form-label" for="newItemFormulaEffectiveDate">تاریخ اعتبار فرمول</label>
+                                                <input type="text"
+                                                       id="newItemFormulaEffectiveDate"
+                                                       class="form-control modern-input"
+                                                       data-jdp
+                                                       data-jdp-only-date
+                                                       placeholder="مثال: ۱۴۰۴/۰۱/۰۱" />
+                                            </div>
+                                            <div class="col-12" id="formulaHelpWrap" style="display:none;">
+                                                <div class="formula-help-panel" role="note" aria-label="راهنمای فرمول">
+                                                    <div class="formula-help-title">
+                                                        <i class="fal fa-info-circle"></i>
+                                                        راهنمای نوشتن فرمول
+                                                    </div>
+                                                    <ul class="formula-help-list">
+                                                        <li>به‌جای مقدار، <strong>کد آیتم</strong> همان انشعاب را بنویسید (مثلاً <code dir="ltr">c22</code> یا <code dir="ltr">ENERGYPRICE</code>).</li>
+                                                        <li>عملگرها: <code dir="ltr">+</code> <code dir="ltr">-</code> <code dir="ltr">*</code> <code dir="ltr">/</code> و پرانتز <code dir="ltr">( )</code></li>
+                                                        <li>مقایسه برای شرط: <code dir="ltr">&gt;</code> <code dir="ltr">&lt;</code> <code dir="ltr">&gt;=</code> <code dir="ltr">&lt;=</code></li>
+                                                        <li>شرط: <code dir="ltr">if(شرط, مقدار درست, مقدار نادرست)</code> — اگر شرط برقرار باشد مقدار درست، وگرنه مقدار نادرست. مثال: <code dir="ltr">if(W29&gt;V29,U29*1.3*(W29-V29)/W29,0)*((85000*31)+(1*62000))/32</code></li>
+                                                        <li>بیشینه: <code dir="ltr">max(عبارت۱, عبارت۲, ...)</code> — بزرگ‌ترین مقدار بین عبارت‌ها. مثال: <code dir="ltr">max(V19*0.9,W19)</code></li>
+                                                        <li>رادیکال: <code dir="ltr">sqrt(کد)</code> — مثال: <code dir="ltr">sqrt(c22)</code></li>
+                                                        <li>توان: <code dir="ltr">power(کد, عدد)</code> — مثال: <code dir="ltr">power(c22,5)</code></li>
+                                                        <li>کسینوس: <code dir="ltr">cos(عبارت)</code> — زاویه بر <strong>رادیان</strong> است؛ برای درجه: <code dir="ltr">cos(c22*3.14159265/180)</code></li>
+                                                        <li>نام تابع به حروف بزرگ یا کوچک فرق ندارد؛ <code dir="ltr">IF</code> و <code dir="ltr">MAX</code> هم معتبرند. <code dir="ltr">W29</code> و <code dir="ltr">V19</code> باید کد آیتم همان انشعاب باشند.</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="energy-form-label" for="newItemDisplayOrder">ترتیب نمایش</label>
+                                                <input type="number"
+                                                       id="newItemDisplayOrder"
+                                                       class="form-control modern-input"
+                                                       min="1"
+                                                       placeholder="خالی = انتهای لیست" />
+                                            </div>
+                                        </div>
+                                        <div class="energy-form-actions">
+                                            <button id="saveItemBtn" class="btn btn-energy" onclick="saveItem()">
+                                                <i class="fal fa-plus me-1"></i>
+                                                <span id="saveItemBtnText">افزودن آیتم</span>
+                                            </button>
+                                            <button id="cancelEditBtn" class="btn btn-energy-outline" onclick="cancelEdit()" style="display:none;">
+                                                <i class="fal fa-times me-1"></i> انصراف
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="energy-search-wrap">
+                                        <i class="fal fa-search"></i>
+                                        <input type="text"
+                                               id="searchItem"
+                                               class="form-control energy-search-input"
+                                               placeholder="جستجو در آیتم‌ها..." />
+                                    </div>
+
+                                    <div class="items-list-scroll" id="itemsList">
+                                        <div class="energy-empty-state" id="itemsPlaceholder">
+                                            <i class="fas fa-hand-pointer"></i>
+                                            <h6>انشعابی انتخاب نشده</h6>
+                                            <p>از لیست سمت راست یک انشعاب را انتخاب کنید.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedEnsheabId = 0;
+    let editingItemId = 0;
+    let allItems = [];
+
+    function updateItemsBadge(count) {
+        $('#itemsCountBadge').text(count + ' آیتم');
+    }
+
+    function resetForm() {
+        editingItemId = 0;
+        $('#newItemTitle').val('');
+        $('#newItemCode').val('');
+        $('#newItemFormula').val('');
+        $('#newItemFormulaEffectiveDate').val('');
+        $('#newItemDisplayOrder').val('');
+        var typeDropdown = $("#Type").data("kendoDropDownList");
+        if (typeDropdown) {
+            typeDropdown.value('ثابت');
+        }
+        var unitDropdown = $("#UnitId").data("kendoDropDownList");
+        if (unitDropdown) {
+            unitDropdown.value('');
+        }
+        $('#formulaFieldWrap').hide();
+        $('#formulaDateFieldWrap').hide();
+        $('#formulaHelpWrap').hide();
+        $('#saveItemBtnText').text('افزودن آیتم');
+        $('#cancelEditBtn').hide();
+        $('#itemFormPanel').removeClass('editing');
+    }
+
+    function showItemsLoading() {
+        $('#itemsList').html(`
+            <div class="energy-loading">
+                <i class="fas fa-circle-notch"></i>
+                <div class="mt-2">در حال بارگذاری...</div>
+            </div>
+        `);
+    }
+
+    function loadItems(id) {
+        selectedEnsheabId = id;
+        resetForm();
+        showItemsLoading();
+        $.get('/Admin/EnergyCarrierItem/GetItems', { ensheabId: id, energyCarrierId: '@ViewBag.EnergycarrierId' }, function (data) {
+            allItems = data || [];
+            updateItemsBadge(allItems.length);
+            renderItems(allItems);
+        });
+    }
+
+    function editItem(id) {
+        let item = allItems.find(x => x.Id === id);
+        if (!item) return;
+
+        editingItemId = id;
+        $('#newItemTitle').val(item.Title);
+        $('#newItemCode').val(item.Code);
+
+        var typeDropdown = $("#Type").data("kendoDropDownList");
+        if (typeDropdown) {
+            typeDropdown.value(item.Type || 'ثابت');
+        }
+
+        var unitDropdown = $("#UnitId").data("kendoDropDownList");
+        if (unitDropdown) {
+            unitDropdown.value(item.UnitId ? item.UnitId.toString() : '');
+        }
+
+        if (item.Type === 'فرمول') {
+            $('#formulaFieldWrap').show();
+            $('#formulaDateFieldWrap').show();
+            $('#formulaHelpWrap').show();
+            $('#newItemFormula').val(item.Formula || '');
+            $('#newItemFormulaEffectiveDate').val(item.PersianFormulaEffectiveDate || '');
+        } else {
+            $('#formulaFieldWrap').hide();
+            $('#formulaDateFieldWrap').hide();
+            $('#formulaHelpWrap').hide();
+            $('#newItemFormula').val('');
+            $('#newItemFormulaEffectiveDate').val('');
+        }
+
+        $('#newItemDisplayOrder').val(item.DisplayOrder > 0 ? item.DisplayOrder : '');
+        $('#saveItemBtnText').text('ذخیره تغییرات');
+        $('#cancelEditBtn').show();
+        $('#itemFormPanel').addClass('editing');
+        $('#newItemTitle').focus();
+        $('#searchItem').trigger('keyup');
+    }
+
+    function cancelEdit() {
+        resetForm();
+        $('#searchItem').trigger('keyup');
+    }
+
+    function saveItem() {
+        let title = $('#newItemTitle').val().trim();
+        let code = $('#newItemCode').val().trim();
+        let type = $('#Type').val();
+        let formula = $('#newItemFormula').val().trim();
+        let formulaEffectiveDate = $('#newItemFormulaEffectiveDate').val().trim();
+        let unitId = $('#UnitId').val() || null;
+        let displayOrder = parseInt($('#newItemDisplayOrder').val(), 10);
+        if (isNaN(displayOrder) || displayOrder < 1) {
+            displayOrder = 0;
+        }
+
+        if (!selectedEnsheabId) {
+            toastr.error('ابتدا یک انشعاب انتخاب کنید', 'خطا');
+            return;
+        }
+        if (!title) {
+            toastr.error('عنوان را وارد کنید', 'خطا');
+            return;
+        }
+        if (!code) {
+            toastr.error('کد آیتم را وارد کنید', 'خطا');
+            return;
+        }
+        if (type === 'فرمول' && !formula) {
+            toastr.error('فرمول محاسبه را وارد کنید', 'خطا');
+            return;
+        }
+        if (type === 'فرمول' && !formulaEffectiveDate) {
+            toastr.error('تاریخ اعتبار فرمول را وارد کنید', 'خطا');
+            return;
+        }
+        if (allItems.some(x => x.Id !== editingItemId && x.Code && x.Code.toLowerCase() === code.toLowerCase())) {
+            toastr.error('کد آیتم برای این تعرفه تکراری می باشد', 'خطا');
+            return;
+        }
+
+        let url = editingItemId
+            ? '/Admin/EnergyCarrierItem/UpdateItem'
+            : '/Admin/EnergyCarrierItem/AddItem';
+
+        let data = { ensheabId: selectedEnsheabId, title: title, code: code, type: type, formula: formula, formulaEffectiveDate: formulaEffectiveDate, unitId: unitId, displayOrder: displayOrder };
+        if (editingItemId) data.id = editingItemId;
+
+        $('#saveItemBtn').prop('disabled', true);
+        $.post(url, data, function (result) {
+            $('#saveItemBtn').prop('disabled', false);
+            if (result.Status === 'duplicate' || result.Code !== 'ok') {
+                toastr.error(result.Message || 'خطا در ذخیره آیتم', 'خطا');
+                return;
+            }
+            toastr.success(result.Message || 'آیتم با موفقیت ذخیره شد', 'عملیات موفق');
+            resetForm();
+            loadItems(selectedEnsheabId);
+        }).fail(function () {
+            $('#saveItemBtn').prop('disabled', false);
+            toastr.error('خطا در ارتباط با سرور', 'خطا');
+        });
+    }
+
+    function deleteItem(id) {
+        $.get('/Admin/EnergyCarrierItem/DeletePreview', { id: id }, function (result) {
+            if (!result || (result.Code !== 'ok' && result.Code !== 'hasValues')) {
+                toastr.error((result && result.Message) || 'امکان حذف آیتم وجود ندارد', 'خطا');
+                return;
+            }
+
+            confirmDeleteItem(id, result.Code === 'hasValues', result.Message);
+        }).fail(function () {
+            toastr.error('خطا در ارتباط با سرور', 'خطا');
+        });
+    }
+
+    function confirmDeleteItem(id, hasValues, message) {
+        $.confirm({
+            title: hasValues ? 'حذف آیتم دارای مقدار' : 'حذف آیتم',
+            content: hasValues
+                ? (message || 'این آیتم دارای مقدار ثبت‌شده است. با تأیید، ابتدا مقدار از جدول مربوطه حذف می‌شود و سپس خود آیتم حذف می‌گردد.')
+                : 'آیا از حذف این آیتم اطمینان دارید؟',
+            rtl: true,
+            type: hasValues ? 'orange' : 'red',
+            buttons: {
+                yes: {
+                    text: 'بله، حذف شود',
+                    btnClass: 'btn-danger',
+                    action: function () {
+                        $.post('/Admin/EnergyCarrierItem/DeleteItem', { id: id, deleteValues: hasValues }, function (result) {
+                            if (result && result.Code === 'hasValues') {
+                                confirmDeleteItem(id, true, result.Message);
+                                return;
+                            }
+                            if (!result || result.Code !== 'ok') {
+                                toastr.error((result && result.Message) || 'خطا در حذف آیتم', 'خطا');
+                                return;
+                            }
+                            toastr.success(result.Message || 'آیتم با موفقیت حذف شد', 'عملیات موفق');
+                            if (editingItemId === id) resetForm();
+                            loadItems(selectedEnsheabId);
+                        }).fail(function () {
+                            toastr.error('خطا در ارتباط با سرور', 'خطا');
+                        });
+                    }
+                },
+                no: { text: 'انصراف' }
+            }
+        });
+    }
+
+    function sortItemsByOrder(items) {
+        return (items || []).slice().sort(function (a, b) {
+            let orderA = a.DisplayOrder || 0;
+            let orderB = b.DisplayOrder || 0;
+            if (orderA !== orderB) return orderA - orderB;
+            return (a.Id || 0) - (b.Id || 0);
+        });
+    }
+
+    function updateItemOrder(id, displayOrder) {
+        if (!displayOrder || displayOrder < 1) {
+            toastr.error('ترتیب باید عددی بزرگ‌تر از صفر باشد', 'خطا');
+            return;
+        }
+        $.post('/Admin/EnergyCarrierItem/UpdateItemOrder', { id: id, displayOrder: displayOrder }, function (result) {
+            if (result.Code !== 'ok') {
+                toastr.error(result.Message || 'خطا در به‌روزرسانی ترتیب', 'خطا');
+                loadItems(selectedEnsheabId);
+                return;
+            }
+            toastr.success(result.Message || 'ترتیب ذخیره شد', 'عملیات موفق');
+            loadItems(selectedEnsheabId);
+        }).fail(function () {
+            toastr.error('خطا در ارتباط با سرور', 'خطا');
+            loadItems(selectedEnsheabId);
+        });
+    }
+
+    function moveItem(id, direction) {
+        $.post('/Admin/EnergyCarrierItem/MoveItem', { id: id, direction: direction }, function (result) {
+            if (result.Code !== 'ok') {
+                toastr.error(result.Message || 'خطا در تغییر ترتیب', 'خطا');
+                return;
+            }
+            loadItems(selectedEnsheabId);
+        }).fail(function () {
+            toastr.error('خطا در ارتباط با سرور', 'خطا');
+        });
+    }
+
+    function copyItems(sourceId, event) {
+        if (event) {
+            event.stopPropagation();
+            event.preventDefault();
+        }
+
+        let options = '';
+        $('.ensheab-card').each(function () {
+            let id = $(this).data('id');
+            if (!id || id == sourceId) return;
+            options += `<option value="${id}">${escapeHtml($(this).data('label'))}</option>`;
+        });
+
+        if (!options) {
+            toastr.error('انشعاب دیگری برای کپی وجود ندارد', 'خطا');
+            return;
+        }
+
+        $.confirm({
+            title: 'کپی اطلاعات',
+            content: `
+                <div class="copy-target-picker">
+                    <label for="copyTargetEnsheab">انشعاب مقصد را انتخاب کنید</label>
+                    <select id="copyTargetEnsheab" class="form-control">${options}</select>
+                </div>`,
+            rtl: true,
+            buttons: {
+                yes: {
+                    text: 'ادامه',
+                    btnClass: 'btn-success',
+                    action: function () {
+                        let targetId = this.$content.find('#copyTargetEnsheab').val();
+                        if (!targetId) {
+                            toastr.error('انشعاب مقصد را انتخاب کنید', 'خطا');
+                            return false;
+                        }
+                        previewCopy(sourceId, targetId);
+                    }
+                },
+                no: { text: 'انصراف' }
+            }
+        });
+    }
+
+    function previewCopy(sourceId, targetId) {
+        $.get('/Admin/EnergyCarrierItem/CopyPreview', {
+            sourceEnsheabId: sourceId,
+            targetEnsheabId: targetId,
+            energyCarrierId: '@ViewBag.EnergycarrierId'
+        }, function (result) {
+            if (!result || result.Code !== 'ok') {
+                toastr.error((result && result.Message) || 'امکان کپی وجود ندارد', 'خطا');
+                return;
+            }
+
+            let body = result.Body || {};
+            if (!body.TargetHasItems) {
+                executeCopy(sourceId, targetId);
+                return;
+            }
+
+            $.confirm({
+                title: 'تأیید جایگزینی',
+                content: body.TargetHasBillValues
+                    ? buildValueConfirm(body)
+                    : 'آیتم‌های فعلی این انشعاب حذف و با آیتم‌های انشعاب مبدأ جایگزین می‌شوند.',
+                rtl: true,
+                type: body.TargetHasBillValues ? 'orange' : 'red',
+                buttons: {
+                    yes: {
+                        text: 'بله، جایگزین شود',
+                        btnClass: 'btn-warning',
+                        action: function () {
+                            executeCopy(sourceId, targetId);
+                        }
+                    },
+                    no: { text: 'انصراف' }
+                }
+            });
+        }).fail(function () {
+            toastr.error('خطا در ارتباط با سرور', 'خطا');
+        });
+    }
+
+    function buildValueConfirm(body) {
+        let html = '<div class="copy-confirm-text">';
+        html += '<p>این انشعاب قبض با مقدار ثبت‌شده دارد.</p>';
+        html += '<p>مقدار آیتم‌های ثابت با کد مشترک حفظ می‌شود. مقدار آیتم‌های فرمولی دوباره محاسبه می‌شود.</p>';
+
+        let kept = body.KeptBecauseOfValues || [];
+        if (kept.length) {
+            html += '<p>این آیتم‌ها به‌خاطر مقدار ثبت‌شده حذف نمی‌شوند:</p><ul>';
+            kept.forEach(function (item) {
+                html += `<li>${escapeHtml(item.Title)} (${escapeHtml(item.Code)})</li>`;
+            });
+            html += '</ul>';
+        }
+
+        let changed = body.FixedToFormula || [];
+        if (changed.length) {
+            html += '<p>این آیتم‌ها از ثابت به فرمول تغییر می‌کنند و مقدار قبلی‌شان با فرمول جدید جایگزین می‌شود:</p><ul>';
+            changed.forEach(function (item) {
+                html += `<li>${escapeHtml(item.Title)} (${escapeHtml(item.Code)})</li>`;
+            });
+            html += '</ul>';
+        }
+
+        html += '</div>';
+        return html;
+    }
+
+    function executeCopy(sourceId, targetId) {
+        $.post('/Admin/EnergyCarrierItem/CopyItems', {
+            sourceEnsheabId: sourceId,
+            targetEnsheabId: targetId,
+            energyCarrierId: '@ViewBag.EnergycarrierId'
+        }, function (result) {
+            if (!result || result.Code !== 'ok') {
+                toastr.error((result && result.Message) || 'خطا در کپی آیتم‌ها', 'خطا');
+                return;
+            }
+            toastr.success(result.Message || 'کپی با موفقیت انجام شد', 'عملیات موفق');
+            if (selectedEnsheabId == sourceId || selectedEnsheabId == targetId) {
+                loadItems(selectedEnsheabId);
+            }
+        }).fail(function () {
+            toastr.error('خطا در ارتباط با سرور', 'خطا');
+        });
+    }
+
+    function selectEnsheab(id, element) {
+        $('.ensheab-card').removeClass('active');
+        $(element).addClass('active');
+        selectedEnsheabId = id;
+        loadItems(id);
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        return $('<div>').text(text).html();
+    }
+
+    function renderItems(items) {
+        if (!selectedEnsheabId) {
+            $('#itemsList').html(`
+                <div class="energy-empty-state">
+                    <i class="fas fa-hand-pointer"></i>
+                    <h6>انشعابی انتخاب نشده</h6>
+                    <p>از لیست سمت راست یک انشعاب را انتخاب کنید.</p>
+                </div>
+            `);
+            return;
+        }
+
+        if (!items || items.length === 0) {
+            $('#itemsList').html(`
+                <div class="energy-empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <h6>آیتمی ثبت نشده</h6>
+                    <p>با فرم بالا اولین آیتم را برای این انشعاب اضافه کنید.</p>
+                </div>
+            `);
+            return;
+        }
+
+        let sortedItems = sortItemsByOrder(items);
+        let globalSorted = sortItemsByOrder(allItems);
+        let html = '';
+        sortedItems.forEach(function (item) {
+            let isEditing = editingItemId === item.Id;
+            let globalIndex = globalSorted.findIndex(x => x.Id === item.Id);
+            let isFirst = globalIndex <= 0;
+            let isLast = globalIndex === globalSorted.length - 1;
+            let displayIndex = globalIndex >= 0 ? globalIndex : 0;
+            let typeClass = item.Type === 'فرمول' ? 'formula' : 'fixed';
+            let formulaHtml = (item.Type === 'فرمول' && item.Formula)
+                ? `<div class="item-formula-preview">${escapeHtml(item.Formula)}</div>`
+                : '';
+            let formulaDateHtml = (item.Type === 'فرمول' && item.PersianFormulaEffectiveDate)
+                ? `<div class="item-formula-date"><i class="fal fa-calendar-alt fa-xs"></i> اعتبار از: ${escapeHtml(item.PersianFormulaEffectiveDate)}</div>`
+                : '';
+            let unitHtml = item.UnitTitle
+                ? `<span class="item-unit-badge">${escapeHtml(item.UnitTitle)}</span>`
+                : '';
+
+            html += `
+                <div class="item-card ${isEditing ? 'editing' : ''}">
+                    <div class="item-order-controls">
+                        <div class="item-order-buttons">
+                            <button type="button" class="btn-item-action btn-item-move" title="بالا" ${isFirst ? 'disabled' : ''} onclick="moveItem(${item.Id}, 'up')">
+                                <i class="fal fa-chevron-up"></i>
+                            </button>
+                            <button type="button" class="btn-item-action btn-item-move" title="پایین" ${isLast ? 'disabled' : ''} onclick="moveItem(${item.Id}, 'down')">
+                                <i class="fal fa-chevron-down"></i>
+                            </button>
+                        </div>
+                        <input type="number"
+                               class="form-control item-order-input"
+                               min="1"
+                               value="${item.DisplayOrder > 0 ? item.DisplayOrder : displayIndex + 1}"
+                               title="ترتیب نمایش"
+                               onchange="updateItemOrder(${item.Id}, parseInt(this.value, 10))"
+                               onclick="event.stopPropagation();" />
+                    </div>
+                    <div class="item-card-body">
+                        <div class="item-card-title">${escapeHtml(item.Title)}</div>
+                        <div class="item-card-meta">
+                            <span class="item-code">${escapeHtml(item.Code)}</span>
+                            <span class="item-type-badge ${typeClass}">${escapeHtml(item.Type || 'ثابت')}</span>
+                            ${unitHtml}
+                        </div>
+                        ${formulaHtml}
+                        ${formulaDateHtml}
+                    </div>
+                    <div class="item-card-actions">
+                        <button class="btn-item-action btn-item-edit" title="ویرایش" onclick="editItem(${item.Id})">
+                            <i class="fal fa-pencil"></i>
+                        </button>
+                        <button class="btn-item-action btn-item-delete" title="حذف" onclick="deleteItem(${item.Id})">
+                            <i class="fal fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        $('#itemsList').html(html);
+    }
+
+    $(document).ready(function () {
+        if (typeof jalaliDatepicker !== 'undefined') {
+            jalaliDatepicker.startWatch({
+                time: false,
+                date: true,
+                hideAfterChange: true,
+                autoHide: true,
+                showTodayBtn: true,
+                showEmptyBtn: true
+            });
+        }
+
+        var dropdown = $("#Type").data("kendoDropDownList");
+        dropdown.bind("change", function () {
+            if (this.value() === "فرمول") {
+                $('#formulaFieldWrap').slideDown(200);
+                $('#formulaDateFieldWrap').slideDown(200);
+                $('#formulaHelpWrap').slideDown(200);
+            } else {
+                $('#formulaFieldWrap').slideUp(200);
+                $('#formulaDateFieldWrap').slideUp(200);
+                $('#formulaHelpWrap').slideUp(200);
+                $('#newItemFormula').val('');
+                $('#newItemFormulaEffectiveDate').val('');
+            }
+        });
+
+        $('#searchEnsheab').on('keyup', function () {
+            let value = $(this).val().toLowerCase().trim();
+            let visible = 0;
+            $('.ensheab-card').each(function () {
+                let match = !value || ($(this).data('search') || '').toLowerCase().includes(value);
+                $(this).toggle(match);
+                if (match) visible++;
+            });
+            let hasCards = $('.ensheab-card').length > 0;
+            $('#ensheabNoResult').toggle(hasCards && visible === 0);
+            $('#ensheabEmptyState').hide();
+        });
+
+        $('#searchItem').on('keyup', function () {
+            let value = $(this).val().toLowerCase();
+            let filtered = allItems.filter(x =>
+                (x.Title && x.Title.toLowerCase().includes(value)) ||
+                (x.Code && x.Code.toLowerCase().includes(value))
+            );
+            renderItems(filtered);
+        });
+
+        $('#newItemTitle, #newItemCode, #newItemFormula').on('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveItem();
+            }
+        });
+    });
+</script>

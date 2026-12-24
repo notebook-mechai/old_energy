@@ -1,0 +1,54 @@
+@model AfaEnergyDashboard.Application.Unit.ViewModels.UnitViewModel
+
+<div class="modal-loading"><div class="spinner"></div></div>
+<form method="POST"
+      action="~/Admin/Unit/AddEditUnit"
+      data-ajax="true"
+      data-ajax-success="addEditUnitSuccess">
+    <div class="modal-body">
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(model => model.Id)
+        <div class="row">
+            <div class="col-md-12 mb10">
+                <label for="Title" class="mb5">عنوان</label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">ذخیـره</button>
+        <button type="button" class="btn btn-default modal-close pull-right" id="btnClose">خروج</button>
+    </div>
+</form>
+
+<script src="~/panel/plugins/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/panel/plugins/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+
+<script>
+    function addEditUnitSuccess(data, status, xhr) {
+        $('.modal-loading').hide();
+        if (data.Code == "ok") {
+            toastr.success('تغییرات انجام شده با موفقیت ذخیره شد', 'عملیات موفق');
+            try {
+                $('#gridUnit').data('kendoGrid').dataSource.read();
+                $('#gridUnit').data('kendoGrid').refresh();
+            }
+            catch (ex) { }
+            $("#btnClose").click();
+        }
+        else {
+            toastr.error(data.Message, 'خطا');
+        }
+    }
+
+
+    $(document).ready(function () {
+        $(window).keydown(function (event) {
+            if (event.keyCode == 13) {
+                event.preventDefault();
+                return false;
+            }
+        });
+    });
+</script>

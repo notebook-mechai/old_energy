@@ -1,0 +1,20 @@
+﻿@model List<AfaEnergyDashboard.Application.EnergyCarrier.ViewModels.EnergyCarrierViewModel>
+
+<ul class="sub-menu">
+    @{
+        if (Model != null && Model.Any())
+        {
+            foreach (var item in Model)
+            {
+                <li onclick="ShowBill('@item.Id')"><a href="#">@item.Name</a></li>
+            }
+        }
+    }
+    <li><a href="/Admin/Bill/Index">آرشیو قبض ها</a></li>
+</ul>
+<script>
+    function ShowBill(id){
+        var url = '/Admin/Bill/ShowBill?EnergyCarrierId=' + id;
+        displayModal(url, "m", 'ایجاد قبض');
+    }
+</script>

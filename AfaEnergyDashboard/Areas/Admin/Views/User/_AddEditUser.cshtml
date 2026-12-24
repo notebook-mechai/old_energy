@@ -1,0 +1,136 @@
+﻿@model AfaEnergyDashboard.Application.User.ViewModels.UserViewModel
+
+<div class="modal-loading"><div class="spinner"></div></div>
+<form method="POST"
+      action="~/Admin/User/AddEditUser"
+      data-ajax="true"
+      data-ajax-success="addEditUserSuccess">
+    <div class="modal-body">
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(model => model.Id)
+        <input type="hidden" value="true" name="IsEnable" />
+        <div class="row mb10">
+            <div class="col-md-6">
+                <label class="control-label">نام</label>
+                <input asp-for="FirstName" class="form-control" />
+                <span asp-validation-for="FirstName" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="control-label">نام خانوادگی</label>
+                <input asp-for="LastName" class="form-control" />
+                <span asp-validation-for="LastName" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row mb10">
+            <div class="col-md-6">
+                <label class="control-label">موبایل</label>
+                <input asp-for="Mobile" class="form-control" />
+                <span asp-validation-for="Mobile" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="control-label"> شماره تلفن</label>
+                <input asp-for="PhoneNumber" class="form-control" />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row mb10">
+            <div class="col-md-6 mb10">
+                <label class="control-label">انتخاب سمت</label>
+                @(Html.Kendo().DropDownListFor(model => model.BusinessStructureId)
+                .DataTextField("Name")
+                .DataValueField("Id")
+                .HtmlAttributes(new { style = "width:100%" })
+                .DataSource(source =>
+                {
+                    source.Read(read =>
+                    {
+                        read.Action("BusinessStructure_Read", "BusinessStructure", new { area = "Admin" });
+                    });
+                })
+                )
+            </div>
+            <div class="col-md-6">
+                <label class="control-label">کد ملی</label>
+                <input asp-for="NationalCode" class="form-control" />
+                <span asp-validation-for="NationalCode" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row mb10">
+            <div class="col-md-12">
+                <label class="control-label">شرکت‌های مجاز</label>
+                @(Html.Kendo().MultiSelectFor(model => model.CompanyIds)
+                    .DataTextField("Name")
+                    .DataValueField("Id")
+                    .Placeholder("انتخاب شرکت")
+                    .AutoClose(false)
+                    .HtmlAttributes(new { style = "width:100%" })
+                    .DataSource(source =>
+                    {
+                        source.Read(read =>
+                        {
+                            read.Action("Company_Read", "Company", new { area = "Admin" });
+                        });
+                    })
+                )
+            </div>
+        </div>
+        <div class="row mb10">
+            <div class="col-md-6">
+                <label class="control-label">نام کاربری</label>
+                <input asp-for="UserName" class="form-control" />
+                <span asp-validation-for="UserName" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="control-label">رمز عبور</label>
+                <input name="Password" type="password" class="form-control" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row mb10">
+            <div class="col-md-12">
+                <label class="control-label">آدرس</label>
+                <input asp-for="Address" class="form-control" />
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">ذخیـره</button>
+        <button type="button" class="btn btn-default modal-close pull-right" id="btnClose">خروج</button>
+    </div>
+</form>
+
+<script src="~/panel/plugins/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/panel/plugins/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+
+<script>
+    function addEditUserSuccess(data, status, xhr) {
+        $('.modal-loading').hide();
+        if (data.Code == "ok") {
+            toastr.success('تغییرات انجام شده با موفقیت ذخیره شد', 'عملیات موفق');
+            try {
+                $('#gridUser').data('kendoGrid').dataSource.read();
+                $('#gridUser').data('kendoGrid').refresh();
+            }
+            catch (ex) { }
+            $("#btnClose").click();
+        }
+        else {
+            toastr.error(data.Message, 'خطا');
+        }
+    }
+
+
+    $(document).ready(function () {
+        $(window).keydown(function (event) {
+            if (event.keyCode == 13) {
+                event.preventDefault();
+                return false;
+            }
+        });
+    });
+</script>
+
+
+
+

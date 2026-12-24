@@ -1,0 +1,83 @@
+﻿@{
+    var pc = new System.Globalization.PersianCalendar();
+    var currentYear = pc.GetYear(DateTime.Now);
+
+    var years = new List<SelectListItem>();
+
+    for (int i = 0; i <= 5; i++)
+    {
+        var year = currentYear - i;
+        years.Add(new SelectListItem
+        {
+            Text = year.ToString(),
+            Value = year.ToString()
+        });
+    }
+}
+<div class="modal-loading"><div class="spinner"></div></div>
+<div class="modal-body">
+    <div class="row">
+        <div class="col-md-6 mb10">
+            <label class="control-label">انتخاب حامل</label>
+            @(Html.Kendo().DropDownList()
+                .Name("EnergyCarrierId")
+                .DataTextField("Name")
+                .DataValueField("Id")
+                .OptionLabel("انتخاب کنید...")
+                .HtmlAttributes(new { style = "width:100%" })
+                .DataSource(source =>
+                {
+                    source.Read(read =>
+                    {
+                        read.Action("EnergyCarrier_Read", "EnergyCarrier", new { area = "Admin" });
+                    });
+                })
+            )
+        </div>
+        <div class="col-md-6 mb10">
+            <label class="control-label">انتخاب سال</label>
+            @(Html.Kendo().DropDownList()
+                .Name("Year")
+                .DataTextField("Text")
+                .DataValueField("Value")
+                .BindTo(years)
+                .Value(currentYear.ToString())
+                .HtmlAttributes(new { style = "width: 100%" })
+            )
+        </div>
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" id="showReport" class="btn btn-primary">مشاهده</button>
+    <button type="button" class="btn btn-default modal-close pull-right" id="btnClose">خروج</button>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $(window).keydown(function (event) {
+            if (event.keyCode == 13) {
+                event.preventDefault();
+                return false;
+            }
+        });
+    });
+
+    $('#showReport').click(function () {
+        var carrier = $("#EnergyCarrierId").data("kendoDropDownList").value();
+        var year = $("#Year").data("kendoDropDownList").value();
+
+        if (!carrier) {
+            toastr.error('لطفاً حامل انرژی را انتخاب کنید.');
+            return;
+        }
+
+        if (!year) {
+            toastr.error('لطفاً سال را انتخاب کنید.');
+            return;
+        }
+
+        window.location.href = '@Url.Action("AllReportShow", "Report", new { area = "Admin" })'
+            + '?energyCarrierId=' + encodeURIComponent(carrier)
+            + '&year=' + encodeURIComponent(year);
+    });
+</script>

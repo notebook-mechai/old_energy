@@ -1,0 +1,289 @@
+﻿@{
+    ViewData["Title"] = "بارگذاری اطلاعات قدیمی";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<script>
+    function showUploadProgress() {
+        $('#uploadOldDataBar')
+            .css('width', '0%')
+            .attr('aria-valuenow', 0)
+            .text('0%');
+        $('#uploadOldDataStatus').text('در حال بارگذاری فایل...');
+        $('#uploadOldDataOverlay').show();
+        $('#btnUploadOldData').prop('disabled', true);
+    }
+
+    function updateUploadProgress(percent, statusText) {
+        var value = Math.min(100, Math.max(0, Math.round(percent)));
+        $('#uploadOldDataBar')
+            .css('width', value + '%')
+            .attr('aria-valuenow', value)
+            .text(value + '%');
+
+        if (statusText) {
+            $('#uploadOldDataStatus').text(statusText);
+        }
+    }
+
+    function hideUploadProgress() {
+        $('#uploadOldDataOverlay').hide();
+        $('#btnUploadOldData').prop('disabled', false);
+    }
+
+    function uploadOldDataExcel() {
+        var subscription = $('#txtSubscription').val().trim();
+        var file = $('#fileOldDataExcel')[0].files[0];
+
+        if (!subscription) {
+            toastr.error('شماره اشتراک را وارد کنید', 'خطا');
+            return;
+        }
+
+        if (!file) {
+            toastr.error('فایل اکسل را انتخاب کنید', 'خطا');
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('subscription', subscription);
+        formData.append('file', file);
+
+        showUploadProgress();
+
+        $.ajax({
+            url: '/Admin/UploadOldData/ImportFromExcel',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            xhr: function () {
+                var xhr = new window.XMLHttpRequest();
+                xhr.upload.addEventListener('progress', function (evt) {
+                    if (evt.lengthComputable) {
+                        var uploadPercent = (evt.loaded / evt.total) * 85;
+                        updateUploadProgress(uploadPercent, 'در حال بارگذاری فایل...');
+                    }
+                }, false);
+                xhr.upload.addEventListener('load', function () {
+                    updateUploadProgress(90, 'در حال پردازش اطلاعات...');
+                }, false);
+                return xhr;
+            },
+            success: function (result) {
+                updateUploadProgress(100, 'پردازش با موفقیت انجام شد');
+                setTimeout(function () {
+                    hideUploadProgress();
+
+                    if (result.Code === 'ok' || result.Code === 'warning') {
+                        if (result.Code === 'warning') {
+                            toastr.warning(result.Message, 'بارگذاری با هشدار');
+                        } else {
+                            toastr.success(result.Message, 'عملیات موفق');
+                        }
+
+                        if (result.Body && result.Body.Errors && result.Body.Errors.length > 0) {
+                            var errorMessage = result.Body.Errors.slice(0, 10).join('<br/>');
+                            if (result.Body.Errors.length > 10) {
+                                errorMessage += '<br/>...';
+                            }
+                            $.alert({
+                                title: 'جزئیات خطاها',
+                                content: errorMessage,
+                                rtl: true,
+                                type: 'orange'
+                            });
+                        }
+
+                        $('#fileOldDataExcel').val('');
+                    } else {
+                        toastr.error(result.Message || 'خطا در بارگذاری فایل', 'خطا');
+                    }
+                }, 400);
+            },
+            error: function () {
+                hideUploadProgress();
+                toastr.error('خطا در بارگذاری فایل اکسل', 'خطا');
+            }
+        });
+    }
+</script>
+
+<style>
+    .upload-old-data-overlay {
+        display: none;
+        position: fixed;
+        z-index: 2000;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+    }
+
+    .upload-old-data-box {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 420px;
+        max-width: 90%;
+        transform: translate(-50%, -50%);
+        padding: 20px 24px;
+        background: #fff;
+        border: 1px solid #e2e7eb;
+        border-radius: 6px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        text-align: center;
+    }
+
+    .upload-old-data-box .progress {
+        height: 22px;
+        margin-bottom: 0;
+    }
+
+    .upload-old-data-box .progress-bar {
+        line-height: 22px;
+        font-size: 12px;
+        min-width: 2.5em;
+    }
+
+    #uploadOldDataStatus {
+        margin-bottom: 12px;
+        font-weight: 600;
+        color: #2d353c;
+    }
+
+    .upload-old-data-card {
+        max-width: 760px;
+        margin: 0 auto;
+    }
+
+    .upload-old-data-help {
+        background: #f8fafb;
+        border: 1px solid #e2e7eb;
+        border-radius: 6px;
+        padding: 16px 18px;
+        margin-top: 20px;
+    }
+
+    .upload-old-data-help h6 {
+        margin-bottom: 10px;
+        font-weight: 700;
+    }
+
+    .upload-old-data-help ul {
+        margin-bottom: 0;
+        padding-right: 18px;
+    }
+</style>
+
+<div id="uploadOldDataOverlay" class="upload-old-data-overlay">
+    <div class="upload-old-data-box">
+        <p id="uploadOldDataStatus">در حال بارگذاری فایل...</p>
+        <div class="progress">
+            <div id="uploadOldDataBar"
+                 class="progress-bar progress-bar-info progress-bar-striped active"
+                 role="progressbar"
+                 aria-valuenow="0"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 style="width: 0%;">0%</div>
+        </div>
+    </div>
+</div>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewData["Title"]</li>
+    </ul>
+    <h1 class="page-header m-0">@ViewData["Title"]</h1>
+</div>
+
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                <div class="container-fluid py-4">
+                    <div class="card upload-old-data-card shadow-sm">
+                        <div class="card-header">
+                            <h5 class="m-0">بارگذاری آیتم‌های حامل انرژی از اکسل</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtSubscription">شماره اشتراک</label>
+                                    <input type="text"
+                                           id="txtSubscription"
+                                           class="form-control"
+                                           placeholder="شماره اشتراک انشعاب را وارد کنید" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="fileOldDataExcel">فایل اکسل</label>
+                                    <input type="file"
+                                           id="fileOldDataExcel"
+                                           class="form-control"
+                                           accept=".xlsx,.xls" />
+                                </div>
+                            </div>
+
+                            <div class="upload-old-data-help">
+                                <h6>راهنمای فایل اکسل</h6>
+                                <ul>
+                                    <li>ستون اول: عنوان آیتم</li>
+                                    <li>ستون دوم: برای آیتم ثابت مقدار «ثابت» و برای آیتم فرمولی، عبارت فرمول با نام آیتم‌ها</li>
+                                    <li>پشتیبانی از ضرب، تقسیم، پرانتز و درصد؛ مثال: <code>قیمت گاز * 10%</code> → <code>c1*10/100</code></li>
+                                    <li>مثال تقسیم: <code>(مصرف گرد شده / مصرف شده) * 100</code> → <code>(c1/c2)*100</code></li>
+                                    <li>کد هر آیتم به‌صورت خودکار به ترتیب ردیف‌ها ایجاد می‌شود (c1، c2، c3 و ...)</li>
+                                    <li>انشعاب بر اساس شماره اشتراک از جدول انشعابات شناسایی می‌شود</li>
+                                </ul>
+                            </div>
+
+                            <div class="mt-4">
+                                <button type="button" id="btnUploadOldData" class="btn btn-primary">
+                                    <i class="fal fa-file-excel"></i> بارگذاری
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $('#btnUploadOldData').on('click', function () {
+        var subscription = $('#txtSubscription').val().trim();
+        var file = $('#fileOldDataExcel')[0].files[0];
+
+        if (!subscription) {
+            toastr.error('شماره اشتراک را وارد کنید', 'خطا');
+            return;
+        }
+
+        if (!file) {
+            toastr.error('فایل اکسل را انتخاب کنید', 'خطا');
+            return;
+        }
+
+        $.confirm({
+            title: 'بارگذاری اطلاعات قدیمی',
+            content: 'آیا فایل انتخاب‌شده برای بارگذاری آیتم‌های این اشتراک استفاده شود؟',
+            rtl: true,
+            type: 'blue',
+            buttons: {
+                yes: {
+                    text: 'تایید',
+                    btnClass: 'btn-primary',
+                    action: function () {
+                        uploadOldDataExcel();
+                    }
+                },
+                no: {
+                    text: 'انصراف'
+                }
+            }
+        });
+    });
+</script>

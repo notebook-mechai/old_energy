@@ -1,0 +1,62 @@
+@media (max-width: 1599px) {}
+
+@media (max-width: 1499px) {}
+
+@media (max-width: 1399px) {}
+
+@media (max-width: 1199px) {}
+
+@media (max-width: 991px) {
+    .body-container{
+        padding: 18px 80px;
+    }
+}
+
+@media (max-width: 767px) {
+    .body-container {
+        padding: 10px;
+    }
+
+    .contents {
+        flex-direction: column;
+        z-index: 100;
+    }
+
+    .right-side {
+        width: 100%;
+    }
+
+    .left-side {
+        display: none;
+    }
+
+    .login-form {
+        padding: 10px;
+        border: none;
+    }
+    .login-logo-text h1{
+        font-size: 24px;
+    }
+}
+
+@media (max-width: 575px) {
+    .login-logo-text h1{
+        font-size: 18px;
+    }
+}
+
+
+
+@media (min-width: 576px) {}
+
+@media (min-width: 768px) {}
+
+@media (min-width: 992px) {}
+
+@media (min-width: 1200px) {}
+
+@media (min-width: 1400px) {}
+
+@media (min-width: 1500px) {}
+
+@media (min-width: 1600px) {}

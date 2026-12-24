@@ -1,0 +1,117 @@
+/*
+Template Name: Infinite Admin - Responsive Admin Dashboard Template build with Twitter Bootstrap 3.3.7 & Bootstrap 4
+Version: 1.3.0
+Author: Sean Ngu
+Website: http://www.seantheme.com/infinite-admin/admin/html/
+*/
+.sidebar .nav > li.active > a, 
+.sidebar .nav > li.active > a:hover, 
+.sidebar .nav > li.active > a:focus, 
+.sidebar.sidebar-inverse .nav > li.active > a, 
+.sidebar.sidebar-inverse .nav > li.active > a:hover, 
+.sidebar.sidebar-inverse .nav > li.active > a:focus,
+.media-list.media-stat .media .media-icon, 
+.navbar .with-label:before, 
+.navbar .navbar-brand i.navbar-logo,
+.widget.with-cover .widget-cover-bg, 
+.pace .pace-progress, 
+.bg-theme, .navbar-icon .badge {
+	color: #fff !important;
+    background: #7e68f8 !important;
+    background: -moz-linear-gradient(-45deg, #7e68f8 0%, #609cfc 100%) !important;
+    background: -webkit-linear-gradient(-45deg, #7e68f8 0%,#609cfc 100%) !important;
+    background: linear-gradient(135deg, #7e68f8 0%,#609cfc 100%) !important;
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#7e68f8', endColorstr='#609cfc',GradientType=1 ) !important;
+}
+.navbar .navbar-brand i.navbar-logo {
+	-webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+}
+
+.navbar .navbar-brand .navbar-logo {
+    height: 35px;
+    background:url(icons/afa-link.webp) center no-repeat;
+    /*background-size: 25px;*/
+    background-size: 60px;
+}
+
+a:focus, a:hover {
+    color: #609cfc;
+}
+
+.panel.panel-default {
+    border-right: 2px solid #609cfc;
+}
+
+.panel.panel-theme {
+    border: 1px solid #609cfc;
+}
+
+.bg-gradient-theme {
+    color: #fff !important;
+    background: #03c9f3 !important;
+    background: -moz-linear-gradient(top,rgba(3,201,243,1) 0,rgba(0,122,255,1) 100%) !important;
+    background: -webkit-linear-gradient(top,rgba(3,201,243,1) 0,rgba(0,122,255,1) 100%) !important;
+    background: linear-gradient(to bottom,rgba(3,201,243,1) 0,rgba(0,122,255,1) 100%) !important;
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#03c9f3', endColorstr='#007aff', GradientType=0 ) !important;
+}
+
+.clock {
+    box-shadow: inset 2px 3px 8px 0 rgba(0,122,255, 0.1);
+}
+
+.sidebar .nav > li > a i {
+    color: #609cfc;
+}
+
+.radio-tile-label {
+    color: #609cfc;
+}
+
+.radio-tile i {
+    color: #609cfc;
+}
+
+.radio-button:checked + .radio-tile i {
+    color: white;
+}
+
+.radio-button:checked + .radio-tile {
+    background-color: #609cfc;
+    border: 1px solid #609cfc;
+    color: white;
+}
+
+.radio-tile {
+    border: 1px solid #609cfc;
+}
+
+.btn-primary.btn-outline {
+    color: #007AFF;
+}
+
+.btn-primary, .btn-primary.active, .btn-primary.disabled.focus, .btn-primary.disabled:focus, .btn-primary.disabled:hover, .btn-primary:active, .btn-primary[disabled].focus, .btn-primary[disabled]:focus, .btn-primary[disabled]:hover, .open > .dropdown-toggle.btn-primary, fieldset[disabled] .btn-primary.focus, fieldset[disabled] .btn-primary:focus, fieldset[disabled] .btn-primary:hover {
+    border-color: #007AFF;
+    color: #fff;
+    background: #007AFF;
+}
+
+    .btn-primary.active.focus, .btn-primary.active:focus, .btn-primary.active:hover, .btn-primary.btn-outline.active, .btn-primary.btn-outline:active, .btn-primary.btn-outline:focus, .btn-primary.btn-outline:hover, .btn-primary:active, .btn-primary:active.focus, .btn-primary:active:focus, .btn-primary:active:hover, .btn-primary:focus, .btn-primary:hover, .open > .dropdown-toggle.btn-primary.focus, .open > .dropdown-toggle.btn-primary:focus, .open > .dropdown-toggle.btn-primary:hover {
+        border-color: #1D62F0;
+        background: #1D62F0;
+        color: #fff;
+    }
+
+    .btn-primary:not([disabled]):not(.disabled).active, .btn-primary:not([disabled]):not(.disabled):active, .show > .btn-primary.dropdown-toggle {
+        border-color: #1D62F0;
+        background: #1D62F0;
+        box-shadow: 0 0 0 0.2rem rgba(0,122,255,.5);
+    }
+
+        .btn-primary:not(:disabled):not(.disabled).active:focus, .btn-primary:not(:disabled):not(.disabled):active:focus, .show > .btn-primary.dropdown-toggle:focus {
+            box-shadow: 0 0 0 0.2rem rgba(0,122,255,.5);
+        }
+
+    .btn-primary.focus, .btn-primary:focus {
+        box-shadow: 0 0 0 0.2rem rgba(0,122,255,.5);
+    }

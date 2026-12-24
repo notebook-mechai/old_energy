@@ -1,0 +1,260 @@
+﻿@model AfaEnergyDashboard.Application.Bill.ViewModels.CompleteBillViewModel
+@{
+    ViewData["Title"] = "اطلاعات تکمیلی " + Model.Bill.Ensheab;
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<link href="/panel/css/complete.css" rel="stylesheet" />
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                <div class="bill-header">
+
+                    <div class="bill-header-title">
+                        اطلاعات قبض
+                    </div>
+
+                    <div class="row g-3 mt-2">
+
+                        <div class="col-md-4">
+                            <div class="bill-meta">
+                                <label>شماره اشتراک</label>
+                                <div>@Model.Bill.Subscription</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="bill-meta">
+                                <label>نوع مصرف</label>
+                                <div>@Model.Bill.ConsumptionType</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="bill-meta">
+                                <label>دوره مصرف</label>
+                                <div>@AfaEnergyDashboard.Application.Utilities.DateTimeExtensions.ConvertMiladiToShamsi(Model.Bill.PreviousReadingDate, "yyyy/MM/dd") - @AfaEnergyDashboard.Application.Utilities.DateTimeExtensions.ConvertMiladiToShamsi(Model.Bill.CurrentReadingDate, "yyyy/MM/dd")</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+                <form id="billForm" asp-action="SaveBillValues" method="post">
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered bill-table align-middle" style="margin-bottom:0">
+
+                            <thead>
+                                <tr>
+                                    <th style="width:60px">ردیف</th>
+                                    <th style="width:450px">عنوان آیتم</th>
+                                    <th style="width:120px">کد</th>
+                                    <th style="width:120px">واحد</th>
+                                    <th style="width:150px">نوع</th>
+                                    <th style="width:200px">مقدار</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @for (int i = 0; i < Model.Items.Count; i++)
+                                {
+                                    <tr>
+                                        <td>@(i + 1)</td>
+
+                                        <td>
+                                            <div class="fw-semibold">
+                                                @Model.Items[i].Title
+                                            </div>
+
+                                            @if (Model.Items[i].Type != "ثابت")
+                                            {
+                                                <small class="text-muted d-block">
+                                                    فرمول: @Model.Items[i].Formula
+                                                </small>
+                                                @if (!string.IsNullOrEmpty(Model.Items[i].PersianFormulaEffectiveDate))
+                                                {
+                                                    <small class="text-muted d-block">
+                                                        تاریخ اعتبار: @Model.Items[i].PersianFormulaEffectiveDate
+                                                    </small>
+                                                }
+                                            }
+                                        </td>
+
+                                        <td>@Model.Items[i].Code</td>
+                                        <td>@Model.Items[i].UnitTitle</td>
+
+                                        <td>
+                                            @if (Model.Items[i].Type == "ثابت")
+                                            {
+                                                <span class="badge bg-success-light">
+                                                    ثابت
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning-light">
+                                                    فرمولی
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @if (Model.Items[i].Type == "ثابت")
+                                            {
+                                                <input name="Items[@i].Value"
+                                                       value="@Model.Items[i].Value.ToString("#,##0.0", System.Globalization.CultureInfo.InvariantCulture)"
+                                                       data-code="@Model.Items[i].Code"
+                                                       class="form-control text-end calc-input"
+                                                       type="text"
+                                                       inputmode="decimal" />
+                                            }
+                                            else
+                                            {
+                                                <input name="Items[@i].Value"
+                                                       value="@Model.Items[i].Value.ToString("#,##0.0", System.Globalization.CultureInfo.InvariantCulture)"
+                                                       data-formula="@Model.Items[i].Formula"
+                                                       data-code="@Model.Items[i].Code"
+                                                       class="form-control text-end bg-light formula-output"
+                                                       readonly />
+                                            }
+
+                                            <input type="hidden" name="Items[@i].EnergyCarrierItemId" value="@Model.Items[i].Id" />
+                                            <input type="hidden" name="Items[@i].BillId" value="@Model.Bill.Id" />
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                    <div class="text-end mt-3">
+                        <button type="submit" class="btn btn-primary px-4" style="margin-right: 20px;margin-bottom: 10px;">
+                            ثبت اطلاعات قبض
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    const billId = @Model.Bill.Id;
+
+    function parseNumber(value) {
+        const normalized = String(value ?? '').replace(/,/g, '').trim();
+        if (normalized === '') {
+            return NaN;
+        }
+        return Number(normalized);
+    }
+
+    function formatOneDecimal(value) {
+        const number = parseNumber(value);
+        if (!Number.isFinite(number)) {
+            return '';
+        }
+        return number.toLocaleString('en-US', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1
+        });
+    }
+
+    function recalculateFormulas() {
+        let values = {};
+
+        document.querySelectorAll('.calc-input').forEach(i => {
+            let code = i.dataset.code;
+            let val = parseNumber(i.value);
+            values[code] = Number.isFinite(val) ? val : 0;
+        });
+
+        fetch('/Admin/Bill/CalculateFormulas', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ billId: billId, values: values })
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.querySelectorAll('.formula-output').forEach(output => {
+                let code = output.dataset.code;
+                if (data[code] !== undefined) {
+                    output.value = formatOneDecimal(data[code]);
+                }
+            });
+        });
+    }
+
+    document.querySelectorAll('.calc-input').forEach(input => {
+        input.addEventListener('input', recalculateFormulas);
+        input.addEventListener('blur', function () {
+            if (this.value !== '') {
+                this.value = formatOneDecimal(this.value);
+                recalculateFormulas();
+            }
+        });
+    });
+
+
+    $(document).ready(function() {
+        recalculateFormulas();
+
+        $('#billForm').on('submit', function (e) {
+            e.preventDefault();
+
+            const items = [];
+            $('#billForm tbody tr').each(function () {
+                const value = parseNumber($(this).find('[name$=".Value"]').val());
+                const energyCarrierItemId = Number($(this).find('[name$=".EnergyCarrierItemId"]').val());
+                const rowBillId = Number($(this).find('[name$=".BillId"]').val());
+                if (!energyCarrierItemId || !Number.isFinite(value)) {
+                    return;
+                }
+
+                items.push({
+                    BillId: rowBillId,
+                    EnergyCarrierItemId: energyCarrierItemId,
+                    Value: value
+                });
+            });
+
+            $.ajax({
+                type: 'POST',
+                url: '/Admin/Bill/SaveBillValues',
+                contentType: 'application/json',
+                data: JSON.stringify(items),
+                success: function (response) {
+                    if (response && (response.Status === 'ok' || response.Code === 'ok')) {
+                        toastr.success(response.Message, 'موفقیت');
+                    } else {
+                        toastr.error((response && response.Message) || 'ثبت اطلاعات با مشکل مواجه شد', 'خطا');
+                    }
+                },
+                error: function () {
+                    toastr.error('ثبت اطلاعات با مشکل مواجه شد', 'خطا');
+                }
+            });
+        });
+
+
+        
+    });
+</script>

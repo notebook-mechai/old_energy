@@ -1,0 +1,5 @@
+D:\Projects\energy-dashboard\obj\Debug\net8.0\energy-dashboard.csproj.AssemblyReference.cache
+D:\Projects\energy-dashboard\obj\Debug\net8.0\energy-dashboard.GeneratedMSBuildEditorConfig.editorconfig
+D:\Projects\energy-dashboard\obj\Debug\net8.0\energy-dashboard.AssemblyInfoInputs.cache
+D:\Projects\energy-dashboard\obj\Debug\net8.0\energy-dashboard.AssemblyInfo.cs
+D:\Projects\energy-dashboard\obj\Debug\net8.0\energy-dashboard.csproj.CoreCompileInputs.cache

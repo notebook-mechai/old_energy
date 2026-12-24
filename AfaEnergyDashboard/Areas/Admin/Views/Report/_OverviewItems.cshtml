@@ -1,0 +1,42 @@
+@model AfaEnergyDashboard.Application.Report.ViewModels.OverviewBoardViewModel
+@{
+    var months = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+}
+@if (Model.ItemRows != null && Model.ItemRows.Count > 0)
+{
+    <div class="item-table-wrap">
+        <div class="item-table-title">اطلاعات انشعاب در سال</div>
+        <div class="item-table-scroll">
+            <table class="item-table">
+                <thead>
+                    <tr>
+                        <th>آیتم</th>
+                        <th>واحد</th>
+                        @foreach (var month in months)
+                        {
+                            <th>@month</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.ItemRows)
+                    {
+                        <tr>
+                            <td>@row.Title</td>
+                            <td>@(string.IsNullOrWhiteSpace(row.Unit) ? "—" : row.Unit)</td>
+                            @for (var i = 0; i < 12; i++)
+                            {
+                                var value = row.Months != null && row.Months.Length > i ? row.Months[i] : 0;
+                                <td>@(value == 0 ? "" : value.ToString("N0"))</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="overview-note">برای این انشعاب آیتمی ثبت نشده است.</div>
+}

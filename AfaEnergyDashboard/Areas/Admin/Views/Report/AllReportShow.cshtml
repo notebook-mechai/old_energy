@@ -1,0 +1,474 @@
+@model AfaEnergyDashboard.Application.Report.ViewModels.OverviewReportViewModel
+@{
+    ViewData["Title"] = "گزارش تمامی اطلاعات";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var kindLabel = Model.CarrierKind == "power" ? "برق" : Model.CarrierKind == "gas" ? "گاز" : Model.CarrierKind == "water" ? "آب" : Model.CarrierName;
+}
+<script src="~/panel/plugins/highchart/highcharts.js"></script>
+<script src="~/panel/plugins/highchart/more.js"></script>
+<script src="~/panel/plugins/highchart/solid.js"></script>
+<style>
+    .overview-page {
+        --energy-primary: #0e7058;
+        --energy-primary-dark: #08683b;
+        --energy-accent: #00c6a7;
+        --energy-surface: #f4f7f6;
+        --energy-border: #e4ebe8;
+        --energy-text: #1a2e28;
+        --energy-muted: #6b7c76;
+        background: transparent;
+        color: var(--energy-text);
+        padding: 0 4px 24px;
+    }
+
+    .overview-page-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+        padding: 1.25rem 1.5rem;
+        border-radius: 18px;
+        color: #fff;
+        background: linear-gradient(135deg, #064e3b 0%, #0e7058 48%, #11716e 100%);
+        box-shadow: 0 16px 36px rgba(6, 78, 59, 0.22);
+    }
+
+    .overview-page-head h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #fff;
+    }
+
+    .overview-page-head span {
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 13px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 999px;
+        padding: 0.35rem 0.85rem;
+    }
+
+    .overview-empty {
+        background: #fff;
+        border: 1px solid var(--energy-border);
+        border-radius: 16px;
+        padding: 28px;
+        text-align: center;
+        color: var(--energy-muted);
+    }
+
+    .overview-company {
+        margin-bottom: 22px;
+    }
+
+    .overview-board {
+        margin-bottom: 18px;
+        background: #fff;
+        border: 1px solid rgba(14, 112, 88, 0.1);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .overview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin: -16px -16px 14px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--energy-border);
+        background: linear-gradient(135deg, rgba(14, 112, 88, 0.08), rgba(0, 198, 167, 0.05));
+        border-radius: 18px 18px 0 0;
+    }
+
+    .overview-header h3,
+    .overview-code {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--energy-primary-dark);
+    }
+
+    .overview-sub {
+        color: var(--energy-muted);
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    .overview-note {
+        text-align: center;
+        color: var(--energy-muted);
+        font-size: 13px;
+        margin: 6px 0 14px;
+    }
+
+    .power-top {
+        display: flex;
+        gap: 14px;
+        align-items: stretch;
+    }
+
+    .gauge-card {
+        width: 220px;
+        flex: none;
+        background: var(--energy-surface);
+        border: 1px solid var(--energy-border);
+        border-radius: 16px;
+        padding: 8px 8px 0;
+    }
+
+    .stats-wrap {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .stat-grid.cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .steel-highlights {
+        display: flex;
+        gap: 8px;
+        margin: 8px 0 12px;
+    }
+
+    .steel-highlights span {
+        background: linear-gradient(135deg, var(--energy-primary-dark), var(--energy-primary));
+        color: #fff;
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .chart-grid.steel-water,
+    .chart-grid.steel-gas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .chart-card.wide {
+        grid-column: 1 / -1;
+    }
+
+    .mini-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .mini-card {
+        background: #fff;
+        color: var(--energy-text);
+        border: 1px solid var(--energy-border);
+        border-radius: 14px;
+        padding: 8px;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .mini-card b {
+        display: block;
+        text-align: center;
+        margin-bottom: 4px;
+    }
+
+    .stat-tile {
+        background: #fff;
+        color: var(--energy-text);
+        border: 1px solid var(--energy-border);
+        border-radius: 14px;
+        min-height: 82px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+        border-right: 3px solid var(--energy-primary);
+    }
+
+    .stat-tile label {
+        display: block;
+        font-size: 11px;
+        color: var(--energy-muted);
+        line-height: 1.5;
+        margin: 0;
+        font-weight: 600;
+    }
+
+    .stat-tile b {
+        display: block;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--energy-primary-dark);
+        direction: ltr;
+    }
+
+    .chart-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 8px;
+    }
+
+    .chart-grid.power {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .chart-card {
+        background: #fff;
+        border: 1px solid var(--energy-border);
+        border-radius: 16px;
+        padding: 8px 8px 0;
+        min-height: 280px;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+    }
+
+    .overview-company-title {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--energy-primary-dark);
+    }
+
+    .item-table-wrap {
+        margin-top: 16px;
+    }
+
+    .item-table-title {
+        font-weight: 800;
+        color: var(--energy-primary-dark);
+        margin-bottom: 8px;
+    }
+
+    .item-table-scroll {
+        overflow-x: auto;
+    }
+
+    .item-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 980px;
+        font-size: 12px;
+    }
+
+    .item-table th,
+    .item-table td {
+        border: 1px solid var(--energy-border);
+        padding: 6px 8px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .item-table th {
+        background: #0e7058;
+        color: #fff;
+        font-weight: 700;
+    }
+
+    .item-table td:first-child,
+    .item-table th:first-child {
+        text-align: right;
+        position: sticky;
+        right: 0;
+        background: #f4f7f6;
+        color: var(--energy-text);
+    }
+
+    .item-table th:first-child {
+        background: #08683b;
+        color: #fff;
+    }
+
+    @@media (max-width: 1400px) {
+        .stat-grid,
+        .chart-grid,
+        .chart-grid.power {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .power-top {
+            flex-direction: column;
+        }
+
+        .gauge-card {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">گزارش تمامی اطلاعات</li>
+    </ul>
+    <h1 class="page-header m-0">گزارش تمامی اطلاعات</h1>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%" class="wrapper">
+                <div class="overview-page">
+                    <div class="overview-page-head">
+                        <h2>@(string.IsNullOrWhiteSpace(Model.CarrierName) ? "گزارش" : Model.CarrierName) — @Model.Year</h2>
+                        <span>تا @Model.MonthName @Model.Year @if (!string.IsNullOrWhiteSpace(kindLabel)) { <text> / @kindLabel</text> }</span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Message))
+                    {
+                        <div class="overview-empty">@Model.Message</div>
+                    }
+                    else
+                    {
+                        foreach (var company in Model.Companies)
+                        {
+                            <section class="overview-company">
+                                <h3 class="overview-company-title">@company.CompanyName — @company.Boards.Count انشعاب (@company.CompanyType)</h3>
+                                @foreach (var board in company.Boards)
+                                {
+                                    if (board.Layout == "steel")
+                                    {
+                                        @await Html.PartialAsync("_OverviewSteel", board)
+                                        continue;
+                                    }
+
+                                    <article class="overview-board">
+                                        <div class="overview-header">
+                                            <div>
+                                                <div class="overview-code">@board.HeaderCode</div>
+                                                @if (!string.IsNullOrWhiteSpace(board.ContractText))
+                                                {
+                                                    <div class="overview-sub">@board.ContractText</div>
+                                                }
+                                            </div>
+                                            <div>
+                                                <h3>@board.CompanyName</h3>
+                                                @if (!string.IsNullOrWhiteSpace(board.SubscriptionTitle))
+                                                {
+                                                    <div class="overview-sub">@board.SubscriptionTitle</div>
+                                                }
+                                            </div>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(board.Note))
+                                        {
+                                            <div class="overview-note">@board.Note</div>
+                                        }
+
+                                        @if (board.ShowGauge)
+                                        {
+                                            <div class="power-top">
+                                                <div class="gauge-card">
+                                                    <div id="@board.GaugeId" style="height:150px;"></div>
+                                                    <div class="overview-note">تعداد مگاوات<br />@board.GaugePercent.ToString("N0")%</div>
+                                                </div>
+                                                <div class="stats-wrap">
+                                                    @await Html.PartialAsync("_OverviewStats", board)
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            @await Html.PartialAsync("_OverviewStats", board)
+                                        }
+
+                                        <div class="chart-grid @(Model.CarrierKind == "power" ? "power" : "")">
+                                            @foreach (var chart in board.Charts)
+                                            {
+                                                <div class="chart-card">
+                                                    <div id="@chart.Id" style="height:270px;"></div>
+                                                </div>
+                                            }
+                                        </div>
+                                        @await Html.PartialAsync("_OverviewItems", board)
+                                    </article>
+                                }
+                            </section>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="overviewChartData">
+@Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Charts))
+</script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var holder = document.getElementById("overviewChartData");
+        if (!holder || !window.Highcharts) {
+            return;
+        }
+
+        var charts = JSON.parse(holder.textContent || "[]");
+        var months = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+        var persianMonths = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+        charts.forEach(function (item) {
+            if (!document.getElementById(item.Id)) {
+                return;
+            }
+
+            if (item.Gauge) {
+                Highcharts.chart(item.Id, {
+                    chart: { type: "solidgauge", backgroundColor: "transparent" },
+                    title: { text: null },
+                    pane: {
+                        startAngle: -90,
+                        endAngle: 90,
+                        background: { innerRadius: "70%", outerRadius: "100%", shape: "arc", backgroundColor: "#e4ebe8" }
+                    },
+                    tooltip: { enabled: false },
+                    yAxis: {
+                        min: 0,
+                        max: item.GaugeMax || 1,
+                        lineWidth: 0,
+                        tickPositions: [],
+                        stops: [[1, "#0e7058"]]
+                    },
+                    plotOptions: {
+                        solidgauge: {
+                            dataLabels: {
+                                format: '<div style="text-align:center"><span style="font-size:18px;color:#08683b">{y}</span><br/><span style="font-size:11px;color:#6b7c76">MW</span></div>',
+                                borderWidth: 0,
+                                y: -25
+                            }
+                        }
+                    },
+                    series: [{ data: item.Data, color: "#0e7058" }]
+                });
+                return;
+            }
+
+            var series = (item.Series && item.Series.length)
+                ? item.Series.map(function (entry) {
+                    return { type: entry.Type || "spline", name: entry.Name, data: entry.Data, color: entry.Color };
+                })
+                : [{ type: item.ChartType || "spline", name: item.SeriesName, data: item.Data, color: item.Color }];
+            Highcharts.chart(item.Id, {
+                chart: { backgroundColor: "#ffffff" },
+                title: { text: item.Title, style: { fontSize: "12px", fontWeight: "700" } },
+                credits: { enabled: false },
+                legend: { enabled: true, rtl: true },
+                xAxis: { categories: item.UseMonthNames ? persianMonths : months, reversed: true },
+                yAxis: { title: { text: null }, opposite: true },
+                tooltip: { shared: true, valueDecimals: 2 },
+                plotOptions: {
+                    series: { dataLabels: { enabled: !!item.DataLabels, style: { fontSize: "10px" } } },
+                    column: { borderWidth: 0 }
+                },
+                series: series
+            });
+        });
+    });
+</script>

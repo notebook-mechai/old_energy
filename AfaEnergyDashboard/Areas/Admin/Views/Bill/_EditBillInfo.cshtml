@@ -1,0 +1,118 @@
+﻿@model AfaEnergyDashboard.Application.Bill.ViewModels.BillViewModel
+
+<link href="~/panel/plugins/jdp/jalalidatepicker.min.css" rel="stylesheet" />
+<script src="~/panel/plugins/jdp/jalalidatepicker.min.js"></script>
+<div class="modal-loading"><div class="spinner"></div></div>
+<form method="POST"
+      id="frmAddEditBill"
+      action="~/Admin/Bill/AddEditBill"
+      enctype="multipart/form-data">
+    <div class="modal-body">
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(model => model.Id)
+        <div class="row">
+            <div class="col-md-12 mb10">
+                <label class="control-label">انتخاب انشعاب</label>
+                @(Html.Kendo().DropDownListFor(model => model.EnsheabId)
+                .DataTextField("FullInfo")
+                .DataValueField("Id")
+                .Filter(FilterType.Contains)
+                .HtmlAttributes(new { style = "width:100%" })
+                .DataSource(source =>
+                {
+                    source.Read(read =>
+                    {
+                        read.Action("EnsheabByEnergyCarrier_Read", "Ensheab", new { area = "Admin", energycarrierId = Model.EnergyCarrierId });
+                    });
+                })
+                )
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-12 mb10">
+                <label class="control-label">تاریخ قرائت پیشین</label>
+                <div class="input-group">
+                    <input asp-for="PersianPreviousReadingDate" class="form-control" data-jdp data-jdp-only-date>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-12 mb10">
+                <label class="control-label">تاریخ قرائت فعلی</label>
+                <div class="input-group">
+                    <input asp-for="PersianCurrentReadingDate" class="form-control" data-jdp data-jdp-only-date>
+                </div>
+            </div>
+        </div>
+        @await Html.PartialAsync("_BillFiles", Model)
+    </div>
+    <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">ذخیـره</button>
+        <button type="button" class="btn btn-default modal-close pull-right" id="btnClose">خروج</button>
+    </div>
+</form>
+
+<script src="~/panel/plugins/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/panel/plugins/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+
+<script>
+    function addEditBillSuccess(data, status, xhr) {
+        $('.modal-loading').hide();
+        if (data.Code == "ok") {
+            toastr.success('تغییرات انجام شده با موفقیت ذخیره شد', 'عملیات موفق');
+            setTimeout(function() {}, 2000);
+            try {
+                $('#gridBill').data('kendoGrid').dataSource.read();
+                $('#gridBill').data('kendoGrid').refresh();
+            }
+            catch (ex) { }
+            $("#btnClose").click();
+            window.open('/Admin/Bill/Index','_self');
+        }
+        else {
+            toastr.error(data.Message, 'خطا');
+        }
+    }
+
+
+    $(document).ready(function () {
+        $('#frmAddEditBill').on('submit', function (event) {
+            event.preventDefault();
+            submitBillForm(this);
+        });
+
+        $(window).keydown(function (event) {
+            if (event.keyCode == 13) {
+                event.preventDefault();
+                return false;
+            }
+        });
+
+        jalaliDatepicker.startWatch({
+            minDate: "attr",
+            maxDate: "attr",
+            minTime: "attr",
+            maxTime: "attr",
+            time: false,
+            date: true,
+            hasSecond: true,
+            hideAfterChange: true,
+            autoHide: true,
+            showTodayBtn: true,
+            showEmptyBtn: true,
+            topSpace: 10,
+            bottomSpace: 30,
+            overflowSpace: -10,
+            dayRendering(opt, input) {
+              return {
+                isHollyDay: opt.day == 1,
+              };
+            },
+        });
+    });
+</script>
+
+
+
+
+

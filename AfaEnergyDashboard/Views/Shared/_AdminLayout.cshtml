@@ -1,0 +1,221 @@
+@inject AfaEnergyDashboard.Application.User.IUserService _userService;
+@inject UserManager<AfaEnergyDashboard.Domain.IdentityList.User> _userManager;
+@{
+    var userId = _userManager.GetUserId(User);
+    var user = await _userService.FindUserById(new AfaEnergyDashboard.Application.User.FindUserByIdQuery { Id = userId });
+    string FixSidebarMenuClass =  "page-sidebar-fixed";
+    string SidebarMenuClass = "";
+    string FixHeaderClass = "page-header-fixed";
+}
+<!DOCTYPE html>
+<!--[if IE 8]> <html lang="en" class="ie8"> <![endif]-->
+<!--[if !IE]><!-->
+<html lang="en">
+<!--<![endif]-->
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewBag.Title | داشبورد مدیریت انرژی</title>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport" />
+    <meta content="" name="description" />
+    <meta content="" name="author" />
+    <link rel="apple-touch-icon" sizes="180x180" href="~/panel/icons/afa-link.webp">
+    <link rel="icon" type="image/png" sizes="32x32" href="~/panel/icons/afa-link.webp">
+    <link rel="mask-icon" href="~/panel/icons/afa-link.webp" color="#5bbad5">
+    <meta name="msapplication-TileColor" content="#da532c">
+    <meta name="theme-color" content="#ffffff">
+    <!-- ================== BEGIN BASE CSS STYLE ================== -->
+    <link href="/panel/plugins/datepicker/css/bootstrap-datetimepicker.css" rel="stylesheet" />
+    <link href="/panel/plugins/persiandatepicker/css/persian-datepicker-0.4.5.min.css" rel="stylesheet" />
+    <link href="/panel/plugins/jquery-confirm/jquery-confirm.min.css" rel="stylesheet" />
+    <link href="/panel/plugins/jquery-ui/jquery-ui.min.css" rel="stylesheet" />
+    <link href="/panel/plugins/bootstrap/bootstrap4/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="/panel/plugins/themify-icons/themify-icons.css" rel="stylesheet" />
+    <link href="/panel/plugins/font-awesome/css/all.min.css" rel="stylesheet" />
+    <link href="/panel/plugins/ladda/ladda.min.css" rel="stylesheet" />
+    <link href="~/panel/plugins/toastr/toastr.css" rel="stylesheet" />
+    <link href="/panel/plugins/kendo-ui/styles/kendo.bootstrap-v4.min.css" rel="stylesheet" />
+    <link href="/panel/plugins/kendo-ui/styles/kendo.rtl.min.css" rel="stylesheet" />
+    <link href="/panel/css/animate.min.css" rel="stylesheet" />
+    <link href="/panel/plugins/cropper/cropper.min.css" rel="stylesheet">
+    <link href="/panel/plugins/spectrum/spectrum.css" rel="stylesheet">
+    <link href="/panel/css/fonts.css" rel="stylesheet">
+    <link href="/panel/css/style.min.css" rel="stylesheet" />
+    <link href="/panel/css/style.rtl.css" rel="stylesheet" />
+    <!-- ================== END BASE CSS STYLE ================== -->
+    <!-- ================== BEGIN BASE JS ================== -->
+    <script src="/panel/plugins/kendo-ui/js/jquery.min.js"></script>
+    <script src="/panel/plugins/kendo-ui/js/kendo.all.min.js"></script>
+    <script src="/panel/plugins/kendo-ui/js/kendo.aspnetmvc.min.js"></script>
+    <script src="/panel/plugins/kendo-ui/lang/kendo.fa-IR.js"></script>
+    <script src="/panel/plugins/loader/pace/pace.min.js"></script>
+    <!-- ================== END BASE JS ================== -->
+    <script src="/panel/js/definations.js"></script>
+    <script src="/panel/plugins/jquerymask/jquery.maskedinput.min.js"></script>
+    <script src="/panel/plugins/jquery-autotab/jquery.autotab.min.js"></script>
+    <script src="/panel/plugins/livestamp/livestamp.min.js"></script>
+    <script src="/panel/plugins/persiandate/persian-date-0.1.8.min.js"></script>
+    <script src="/panel/plugins/persiandatepicker/js/persian-datepicker-0.4.5.min.js"></script>
+    <script src="/panel/plugins/timer/countid.min.js"></script>
+    <script src="/panel/plugins/cropper/cropper.min.js"></script>
+    <link href="/panel/css/theme/default.css" rel="stylesheet" id="theme" />
+    <script src="/panel/js/apps.min.js"></script>
+    <!-- Fancy -->
+    <link href="~/panel/plugins/fancy/jquery.fancybox.css" rel="stylesheet" />
+    <script src="~/panel/plugins/fancy/jquery.fancybox.min.js"></script>
+    <script src="~/panel/plugins/moment/moment.min.js"></script>
+    <script src="~/panel/plugins/moment-jalaali/moment-jalaali.js"></script>
+    <link href="/panel/css/custom.css" rel="stylesheet" />
+</head>
+
+<body class="k-rtl">
+    <div id="page-container" class="@FixHeaderClass page-sidebar-right @FixSidebarMenuClass page-with-fixed-footer fade">
+        <!-- BEGIN #header -->
+        <div id="header" class="header navbar navbar-inverse navbar-fixed-top">
+            <!-- BEGIN container-fluid -->
+            <div class="container-fluid">
+                <!-- BEGIN mobile sidebar expand / collapse button -->
+                <div class="navbar-header">
+                    <a href="#" class="navbar-brand">
+                        <div class="navbar-logo"></div>
+                        <span>داشبورد <b>مدیریت انرژی</b></span>
+                    </a>
+                    <button type="button" class="navbar-toggle" data-click="sidebar-toggled">
+                        <span class="icon-bar"></span>
+                        <span class="icon-bar"></span>
+                    </button>
+@*                     <div class="pull-left navbar-subsystems">
+                        <ul class="nav navbar-nav navbar-left">
+                            <li id="btn-menu">
+                                <a href="javascript:;" class="navbar-icon">
+                                    <i class="ti-layout-grid2"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </div> *@
+                </div>
+                <!-- END mobile sidebar expand / collapse button -->
+                <!-- BEGIN header navigation right -->
+                <div class="navbar-xs-justified">
+                    <ul class="nav navbar-nav navbar-right">
+                        <li class="dropdown">
+                            <a href="javascript:;" data-toggle="dropdown">
+                                <span class="navbar-user-img online pull-left">
+                                    @{
+                                        if (user.UserResult?.ImageUrl != "")
+                                        {
+                                            <img src="~/panel/img/avatar.jpg" alt="image" />
+                                        }
+                                        else
+                                        {
+                                            <img src="~/panel/img/avatar.jpg" alt="image" />
+                                        }
+                                    }
+                                </span>
+                                <span class="hidden-xs ">@user.UserResult?.FirstName @user.UserResult?.LastName <b class="caret"></b></span>
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a href="javascript:changePass()">تغییر رمز عبور</a></li>
+                                <li class="divider"></li>
+                                <li><a href="javascript:signout();">خروج از سیستم</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+                <!-- END header navigation right -->
+            </div>
+            <!-- END container-fluid -->
+        </div>
+        <!-- END #header -->
+        <!-- BEGIN #sidebar -->
+        <div id="sidebar" class="sidebar @SidebarMenuClass">
+            <!-- BEGIN scrollbar -->
+            <div data-scrollbar="true" data-height="100%">
+                <!-- BEGIN nav -->
+                <ul class="nav">
+                    <li class="nav-profile">
+                        <div class="image">
+                            @{
+                                if (user.UserResult?.ImageUrl != "")
+                                {
+                                    <img src="~/panel/img/avatar.jpg" alt="image" />
+                                }
+                                else
+                                {
+                                    <img src="~/panel/img/avatar.jpg" alt="image" />
+                                }
+                            }
+                        </div>
+                        <div class="info">
+                            <h4>@user.UserResult?.FirstName @user.UserResult?.LastName</h4>
+                            <p>کارشناس</p>
+                        </div>
+                    </li>
+                    <li class="nav-divider"></li>
+                    <partial name="_PartialMainMenu">
+                        <li class="nav-divider"></li>
+                        <li class="nav-copyright">&copy; @PersianDate.DateAndTimeH.CurrentFarsiSalNum تمامی حقوق محفوظ می باشد</li>
+                </ul>
+                <!-- END nav -->
+            </div>
+            <!-- END scrollbar -->
+            <!-- BEGIN sidebar-minify-btn -->
+            <a href="#" class="sidebar-minify-btn" data-click="sidebar-minify"><i class="ti-arrow-left"></i></a>
+            <!-- END sidebar-minify-btn -->
+        </div>
+        <!-- END #sidebar -->
+
+        <div class="slide_container">
+            <nav id="nav-menu" style="display: none;">
+            </nav>
+        </div>
+
+        <!-- BEGIN #content -->
+        <div id="content" class="content p-0">
+            <div class="vertical-box">
+                <div class="vertical-box-column">
+                    <div class="vertical-box" id="MainContent">
+                        @RenderBody()
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- END #content -->
+        <div id="footer" class="footer">
+            <div class="pull-left">
+                <strong id="serverDate" class="dateshamsi" style="padding-left:20px;">@PersianDate.ConvertDate.ToFa(DateTime.Now, "D")</strong>
+            </div>
+            <div class="pull-right">
+                <i class="far fa-clock"><span class="m-r-5" id="live-time"></span></i>
+            </div>
+        </div>
+
+        <!-- BEGIN btn-scroll-top -->
+        <a href="#" data-click="scroll-top" class="btn-scroll-top fade"><i class="ti-arrow-up"></i></a>
+        <!-- END btn-scroll-top -->
+    </div>
+
+    <!-- ================== BEGIN BASE JS ================== -->
+    <script src="/panel/js/live-clock.js"></script>
+    <script src="/panel/plugins/jquery-ui/jquery-ui.min.js"></script>
+    <script src="/panel/plugins/jquery-ajax-unobtrusive/jquery.unobtrusive-ajax.js"></script>
+    <script src="/panel/plugins/tooltip/popper/popper.min.js"></script>
+    <script src="/panel/plugins/bootstrap/bootstrap4/js/bootstrap.min.js"></script>
+    <script src="/panel/plugins/scrollbar/slimscroll/jquery.slimscroll.min.js"></script>
+    <script src="/panel/plugins/jquery-confirm/jquery-confirm.min.js"></script>
+    <script src="/panel/plugins/toastr/toastr.min.js"></script>
+    <script src="/panel/plugins/autoNumeric/autoNumeric.min.js"></script>
+    <script src="/panel/plugins/holder/holder.min.js"></script>
+    <script src="/panel/plugins/spectrum/spectrum.js"></script>
+    <script src="/panel/plugins/cookie/js/js.cookie.js"></script>
+    <!-- ================== END BASE JS ================== -->
+    <!-- ================== BEGIN PAGE LEVEL JS ================== -->
+    <script src="/panel/js/theme.js"></script>
+    <!-- ================== END PAGE LEVEL JS ================== -->
+    <script>
+        $(document).ready(function () {
+            App.init();
+        });
+    </script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

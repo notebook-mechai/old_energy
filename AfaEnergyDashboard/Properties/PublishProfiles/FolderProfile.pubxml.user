@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+This file is used by the publish/package process of your Web project. You can customize the behavior of this process
+by editing this MSBuild file. In order to learn more about this please visit https://go.microsoft.com/fwlink/?LinkID=208121. 
+-->
+<Project>
+  <PropertyGroup>
+    <_PublishTargetUrl>C:\Users\f.gheyb\Desktop\energy</_PublishTargetUrl>
+    <History>True|2026-12-07T10:58:07.1875186Z||;True|2026-11-10T15:40:14.8685847+03:30||;True|2026-11-10T12:54:35.3300633+03:30||;True|2026-10-25T13:56:05.8801308+03:30||;True|2026-10-22T11:04:32.2565653+03:30||;True|2026-10-21T15:31:58.2235107+03:30||;True|2026-10-21T13:15:56.3220959+03:30||;False|2026-10-21T13:06:43.2022680+03:30||;True|2026-10-21T11:51:22.6909755+03:30||;True|2026-09-30T11:28:47.3272948+03:30||;True|2026-09-30T09:09:32.6908286+03:30||;True|2026-09-29T09:17:54.5064948+03:30||;True|2026-09-26T11:33:21.1535912+03:30||;False|2026-09-26T11:30:54.0870067+03:30||;</History>
+    <LastFailureDetails />
+  </PropertyGroup>
+</Project>

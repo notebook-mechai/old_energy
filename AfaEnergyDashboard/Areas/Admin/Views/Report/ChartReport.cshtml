@@ -1,0 +1,29 @@
+﻿
+@{
+    ViewData["Title"] = "نمودار به تفکیک ماه";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+<script src="~/panel/plugins/highchart/highcharts.js"></script>
+<script src="~/panel/plugins/highchart/data.js"></script>
+<script src="~/panel/plugins/highchart/drilldown.js"></script>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+
+            </div>
+        </div>
+    </div>
+</div>
+
+

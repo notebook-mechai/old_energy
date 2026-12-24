@@ -1,0 +1,175 @@
+﻿
+@{
+    ViewData["Title"] = "شرکت";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<script>
+    function openEditCompany(dataItem) {
+        if (!dataItem || !dataItem.Id)
+            return;
+        var url = '/Admin/Company/AddEditCompany/' + dataItem.Id;
+        displayModal(url, "m", 'ویرایش شرکت');
+    }
+
+    function editCompany(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        openEditCompany(dataItem);
+    }
+
+    function deleteCompany(e) {
+        e.preventDefault();
+        var dataItem = this.dataItem($(e.currentTarget).closest("tr"));
+        $.confirm({
+            title: 'حذف شرکت',
+            content: 'آیا رکورد مورد نظر حذف شود؟',
+            rtl: true,
+            type: 'red',
+            buttons: {
+                yes: {
+                    text: 'تایید',
+                    btnClass: 'btn-danger',
+                    action: function () {
+                        var formData = new FormData();
+                        formData.append('id', dataItem.Id);
+                        $.ajax('/Admin/Company/DeleteCompany', {
+                            type: "POST",
+                            data: formData,
+                            processData: false,
+                            contentType: false,
+                            success: function (result) {
+                                if (result.Status == "ok") {
+                                    toastr.success(result.Message, 'عملیات موفق');
+                                    $('#gridCompany').data('kendoGrid').dataSource.read();
+                                    $('#gridCompany').data('kendoGrid').refresh();
+                                }
+                                else {
+                                    toastr.error(result.Message, 'خطا');
+                                }
+                            }
+                        });
+                    }
+                },
+                no: {
+                    text: 'انصراف',
+                }
+            }
+        });
+    }
+
+    function filterCompany() {
+        return {
+            SearchValue: $("#txtSearch").val()
+        };
+    }
+
+</script>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="page-toolbar">
+    <div class="row">
+        <div class="col-md-6">
+            <button type="button" class="btn btn-sm btn-outline btn-primary btn-modal" data-url="@Url.Action("AddEditCompany", "Company", new { area = "Admin" })" data-title="ایجاد شرکت جدید" data-size="m"><i class="fal fa-plus"></i> افزودن</button>
+        </div>
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" id="txtSearch" placeholder="جستجو ..." class="form-control">
+                <div class="btn-group">
+                    <button type="button" id="btnFilterCompany" class="btn btn-sm btn-default"><i class="fal fa-search"></i></button>
+                </div>
+                <button type="button" id="removeFilter" class="btn btn-sm btn-default m-l-10"><i class="fal fa-times"></i> حذف فیلتر</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%">
+                @(Html.Kendo().Grid<AfaEnergyDashboard.Application.Company.ViewModels.CompanyViewModel>()
+                    .Name("gridCompany")
+                    .Columns(columns =>
+                    {
+                        columns.Bound(c => c.Id).Visible(false);
+                        columns.Bound(c => c.Name).Title("عنوان").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Bound(c => c.Type).Title("نوع").Width(120).Filterable(y => y.Cell(z => z.Operator("contains")));
+                        columns.Command(command =>
+                        {
+                            command.Custom("ویرایش").Click("editCompany").HtmlAttributes(new { @class = "fa-pencil" });
+                            command.Custom("حذف").Click("deleteCompany").HtmlAttributes(new { @class = "fa-trash-o" });
+                        }).Width(290);
+                    })
+                    .HtmlAttributes(new { @class = "grid-fullheight" })
+                    .Scrollable()
+                    .Filterable(x => x.Mode(GridFilterMode.Menu).Extra(false).Messages(y => y.Info("")
+                          .Filter("اعمال فیلتر")
+                          .Clear("پاک کردن")))
+                    .Filterable(x => x.Operators(o => o.ForString(str => str.Clear().Contains("شامل")
+                      .StartsWith("شروع با")
+                      .EndsWith("مختوم به")
+                      .IsEqualTo("مساوی با"))))
+                    .Filterable(x => x.Operators(o => o.ForNumber(num => num.Clear().IsEqualTo("مساوی با")
+                          .IsGreaterThan("بزرگتر از")
+                          .IsGreaterThanOrEqualTo("بزرگتر یا مساوی")
+                          .IsLessThan("کوچکتر از")
+                          .IsLessThanOrEqualTo("کوچکتر یا مساوی"))))
+                    .Pageable(pageable => pageable
+                        .Refresh(true)
+                        .PageSizes(true)
+                        .ButtonCount(5))
+                    .DataSource(dataSource => dataSource
+                        .Ajax()
+                        .PageSize(25)
+                    .Read(read => read.Action("AllCompany_Read", "Company", new { area = "Admin" }).Data("filterCompany"))
+                    )
+                )
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $('#btnFilterCompany').on('click', function () {
+        $('#gridCompany').data('kendoGrid').dataSource.read({
+            SearchValue: $("#txtSearch").val()
+        })
+    });
+
+    $('#removeFilter').on('click', function () {
+        $('#txtSearch').val('');
+        $('#gridCompany').data('kendoGrid').dataSource.read();
+    });
+
+    $('#gridCompany').on('dblclick', 'tbody > tr', function (e) {
+        if ($(e.target).closest('a, button, .k-command-cell').length)
+            return;
+        var grid = $('#gridCompany').data('kendoGrid');
+        if (!grid)
+            return;
+        openEditCompany(grid.dataItem(this));
+    });
+
+    var companyGrid = $('#gridCompany').data('kendoGrid');
+    if (companyGrid) {
+        companyGrid.tbody.find('tr').css('cursor', 'pointer');
+        companyGrid.bind('dataBound', function () {
+            this.tbody.find('tr').css('cursor', 'pointer');
+        });
+    }
+</script>
+
+
+
+
+
+
+

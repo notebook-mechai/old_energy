@@ -1,0 +1,220 @@
+﻿@model List<AfaEnergyDashboard.Application.Report.ViewModels.BillReportChartViewModel>
+@{
+    ViewData["Title"] = "اطلاعات نموداری";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<script src="~/panel/plugins/highchart/highcharts.js"></script>
+<script src="~/panel/plugins/highchart/data.js"></script>
+<script src="~/panel/plugins/highchart/drilldown.js"></script>
+<style>
+    .stats-section-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: #495057;
+        margin-bottom: 15px;
+        border-right: 4px solid #0d6efd;
+        padding-right: 8px;
+    }
+
+    .stats-card {
+        border-radius: 14px;
+        background: linear-gradient(145deg, #ffffff, #e5e8eb);
+        transition: all .25s ease;
+        height: 140px;
+        border: none;
+        position: relative;
+        overflow: hidden;
+        margin-bottom:14px
+    }
+
+        .stats-card::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 60px;
+            height: 60px;
+            background: rgba(13,110,253,0.08);
+            border-radius: 50%;
+            transform: translate(20px,20px);
+        }
+
+        .stats-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 28px rgba(0,0,0,.08);
+        }
+
+    .stats-title {
+        font-size: 13px;
+        color: #6c757d;
+        margin-bottom: 4px;
+    }
+
+    .stats-value {
+        font-size: 26px;
+        font-weight: 700;
+        color: #1e293b;
+        letter-spacing: 0.5px;
+    }
+
+    .stats-year {
+        font-size: 11px;
+        color: #adb5bd;
+        margin-top: 6px;
+    }
+
+    .stats-icon {
+        font-size: 22px;
+        color: #0d6efd;
+        margin-bottom: 6px;
+    }
+</style>
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%" class="wrapper">
+                <div class="row" style="margin-bottom:20px">
+                    <div class="col-lg-12 col-sm-12">
+                        <div class="panel panel-default">
+                            <div class="panel-heading">
+                                <div class="panel-heading-btn">
+                                    <a href="javascript:;" class="btn" data-toggle="panel-collapse"><i class="fa fa-chevron-down"></i></a>
+                                </div>
+                                <h4 class="panel-title">اطلاعات آماری</h4>
+                            </div>
+                            <div class="panel-body" style="padding-top: 18px">
+                                <div class="row" style="margin-bottom:20px">
+                                    @foreach (var ensheab in Model)
+                                    {
+                                        <div class="mb-5">
+
+                                            <div class="stats-section-title">
+                                                <i class="fa fa-plug text-warning"></i>
+                                                @ensheab.EnsheabTitle
+                                            </div>
+
+                                            <div class="row g-4">
+                                                @foreach (var item in ensheab.Items)
+                                                {
+                                                    <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                                                        <div class="card stats-card shadow-sm text-center">
+                                                            <div class="card-body d-flex flex-column justify-content-center align-items-center">
+
+                                                                <div class="stats-title">
+                                                                    @item.ItemTitle
+                                                                </div>
+
+                                                                <div class="stats-value">
+                                                                    @item.TotalValue.ToString("N0")
+                                                                </div>
+
+                                                                <div class="stats-year">
+                                                                    سال @ViewBag.Year
+                                                                </div>
+
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="row">
+                                    @foreach (var ensheab in Model)
+                                    {
+                                        foreach (var item in ensheab.ChartItems)
+                                        {
+                                            var chartId = $"chart_{ensheab.EnsheabId}_{item.ItemId}";
+
+                                            <div class="col-12 col-sm-6 col-md-4">
+                                                <div class="card shadow-sm h-100">
+
+                                                    <div class="card-header fw-bold bg-light small">
+                                                        <i class="fa fa-chart-column text-primary"></i>
+                                                        @item.ItemTitle
+                                                        <div class="text-muted small">
+                                                            @ensheab.EnsheabTitle
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="card-body">
+                                                        <div id="@chartId" style="height:420px;"></div>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+
+                                            <script>
+                                                document.addEventListener("DOMContentLoaded", function () {
+
+                                                    Highcharts.chart('@chartId', {
+
+                                                        chart: {
+                                                            type: 'spline'
+                                                        },
+
+                                                        title: { text: '' },
+
+                                                        xAxis: {
+                                                            categories: [
+                                                                'فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور',
+                                                                'مهر','آبان','آذر','دی','بهمن','اسفند'
+                                                            ]
+                                                        },
+
+                                                        yAxis: {
+                                                            title: { text: 'مقدار' }
+                                                        },
+
+                                                        tooltip: {
+                                                            shared: true,
+                                                            valueDecimals: 0
+                                                        },
+
+                                                        plotOptions: {
+                                                            spline: {
+                                                                marker: {
+                                                                    radius: 4
+                                                                },
+                                                                lineWidth: 3
+                                                            }
+                                                        },
+
+                                                        credits: { enabled: false },
+
+                                                        series: [{
+                                                            name: '@item.ItemTitle',
+                                                            data: [
+                                                                @string.Join(",", Enumerable.Range(1,12)
+                                                                    .Select(m => item.MonthlyValues.ContainsKey(m)
+                                                                        ? item.MonthlyValues[m]
+                                                                        : 0))
+                                                            ]
+                                                        }]
+                                                    });
+
+                                                });
+                                                </script>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

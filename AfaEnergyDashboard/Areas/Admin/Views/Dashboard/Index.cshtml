@@ -1,0 +1,129 @@
+﻿@model AfaEnergyDashboard.Application.Dashboard.ViewModels.DashboardCountsViewModel
+@{
+    ViewData["Title"] = "داشبورد";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<link href="~/panel/css/dashboard.css" rel="stylesheet" />
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد انرژی</a></li>
+        <li class="breadcrumb-item active">@ViewData["Title"]</li>
+    </ul>
+    <h1 class="page-header m-0">@ViewData["Title"]</h1>
+</div>
+
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%" class="wrapper">
+                <div class="admin-dashboard">
+
+                    <!-- Hero -->
+                    <div class="dashboard-hero">
+                        <div class="dashboard-hero-content">
+                            <div class="dashboard-hero-text">
+                                <div class="dashboard-hero-badge">
+                                    <span class="live-dot"></span>
+                                    سیستم فعال — پایش مصرف انرژی
+                                </div>
+                                <p>نمای کلی از وضعیت شرکت‌ها، حامل‌های انرژی، انشعابات و قبض‌ها </p>
+                                <ul class="dashboard-features p-0 m-0">
+                                    <li><i class="fas fa-chart-line"></i> گزارش‌گیری به تفکیک ماه</li>
+                                    <li><i class="fas fa-gauge-high"></i> پایش شاخص‌های کلیدی</li>
+                                    <li><i class="fas fa-shield-halved"></i> کنترل متمرکز انشعابات</li>
+                                </ul>
+                            </div>
+                            <div class="dashboard-hero-date">
+                                <span class="day" id="dashDay">—</span>
+                                <span class="month-year" id="dashDate">—</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <h3 class="dashboard-section-title"><i class="fal fa-chart-pie"></i> آمار کلی سیستم</h3>
+                    <div class="row stat-cards-row">
+                        <div class="col-xl-3 col-md-6 col-sm-6 m-b-20">
+                            <a href="/Admin/Company/Index" class="stat-card stat-card--company">
+                                <div class="stat-card-icon"><i class="fal fa-building"></i></div>
+                                <div class="stat-card-value">@Model.CompanyCount.ToString("N0")</div>
+                                <div class="stat-card-label">شرکت‌ها</div>
+                                <i class="fal fa-arrow-left stat-card-arrow"></i>
+                            </a>
+                        </div>
+                        <div class="col-xl-3 col-md-6 col-sm-6 m-b-20">
+                            <a href="/Admin/EnergyCarrier/Index" class="stat-card stat-card--carrier">
+                                <div class="stat-card-icon"><i class="fal fa-bolt"></i></div>
+                                <div class="stat-card-value">@Model.EnergyCarrierCount.ToString("N0")</div>
+                                <div class="stat-card-label">حامل‌های انرژی</div>
+                                <i class="fal fa-arrow-left stat-card-arrow"></i>
+                            </a>
+                        </div>
+                        <div class="col-xl-3 col-md-6 col-sm-6 m-b-20">
+                            <a href="/Admin/Ensheab/Index" class="stat-card stat-card--ensheab">
+                                <div class="stat-card-icon"><i class="fal fa-plug"></i></div>
+                                <div class="stat-card-value">@Model.EnsheabCount.ToString("N0")</div>
+                                <div class="stat-card-label">انشعابات</div>
+                                <i class="fal fa-arrow-left stat-card-arrow"></i>
+                            </a>
+                        </div>
+                        <div class="col-xl-3 col-md-6 col-sm-6 m-b-20">
+                            <a href="javascript:;" onclick="showAllReport()" class="stat-card stat-card--bill">
+                                <div class="stat-card-icon"><i class="fal fa-file-invoice-dollar"></i></div>
+                                <div class="stat-card-value">@Model.BillCount.ToString("N0")</div>
+                                <div class="stat-card-label">قبض‌ها</div>
+                                <i class="fal fa-arrow-left stat-card-arrow"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Reports -->
+                    <div class="reports-panel">
+                        <div class="reports-panel-header">
+                            <i class="fal fa-chart-bar"></i>
+                            <h4>گزارشات</h4>
+                        </div>
+                        <div class="reports-panel-body">
+                            <a href="javascript:;" onclick="showAllReport()" class="report-link-card">
+                                <div class="report-link-icon"><i class="fal fa-table"></i></div>
+                                <div class="report-link-text">
+                                    <strong>گزارش تمامی اطلاعات</strong>
+                                    <span>نمایش جامع داده‌ها</span>
+                                </div>
+                            </a>
+                            <a href="javascript:;" onclick="showTableReport()" class="report-link-card">
+                                <div class="report-link-icon" style="background: linear-gradient(135deg, #2563eb, #60a5fa);"><i class="fal fa-list-alt"></i></div>
+                                <div class="report-link-text">
+                                    <strong>گزارش جدولی</strong>
+                                    <span>به تفکیک ماه</span>
+                                </div>
+                            </a>
+                            <a href="javascript:;" onclick="showChartReport()" class="report-link-card">
+                                <div class="report-link-icon" style="background: linear-gradient(135deg, #7c3aed, #a78bfa);"><i class="fal fa-chart-line"></i></div>
+                                <div class="report-link-text">
+                                    <strong>گزارش نموداری</strong>
+                                    <span>به تفکیک ماه</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            if (typeof moment !== 'undefined') {
+                var now = moment();
+                $('#dashDay').text(now.format('jD'));
+                $('#dashDate').text(now.format('jMMMM jYYYY'));
+            }
+        });
+    </script>
+}

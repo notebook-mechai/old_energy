@@ -1,0 +1,766 @@
+﻿@{
+    var pc = new System.Globalization.PersianCalendar();
+    var currentYear = pc.GetYear(DateTime.Now);
+
+    var years = new List<SelectListItem>();
+
+    for (int i = 0; i <= 5; i++)
+    {
+        var year = currentYear - i;
+        years.Add(new SelectListItem
+        {
+            Text = year.ToString(),
+            Value = year.ToString()
+        });
+    }
+}
+<style>
+    .table-report-picker {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .picker-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        background: #f8f9fa;
+        border: 1px solid #e6e8eb;
+        border-radius: 6px;
+    }
+
+    .picker-count {
+        font-weight: 700;
+        margin-left: auto;
+    }
+
+    .picker-types {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .picker-type {
+        border: 1px solid #d7dbe0;
+        background: #fff;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .picker-type.is-active {
+        background: #348fe2;
+        border-color: #348fe2;
+        color: #fff;
+    }
+
+    .picker-columns {
+        display: flex;
+        gap: 10px;
+        height: 46vh;
+        min-height: 280px;
+    }
+
+    .picker-branches,
+    .picker-items {
+        border: 1px solid #e6e8eb;
+        border-radius: 6px;
+        background: #fff;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .picker-branches {
+        width: 280px;
+        flex: 0 0 280px;
+    }
+
+    .picker-items {
+        flex: 1;
+    }
+
+    .picker-search {
+        margin: 8px;
+    }
+
+    .picker-branch-list,
+    .picker-item-list {
+        overflow: auto;
+        flex: 1;
+    }
+
+    .picker-branch {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: right;
+        border: 0;
+        border-bottom: 1px solid #f0f2f4;
+        background: transparent;
+        padding: 8px 10px;
+        cursor: pointer;
+    }
+
+    .picker-branch.is-active {
+        background: #e8f3fc;
+    }
+
+    .picker-branch-title {
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .picker-branch-count,
+    .picker-meta,
+    .picker-result {
+        color: #6c757d;
+        font-size: 12px;
+    }
+
+    .picker-meta {
+        display: block;
+    }
+
+    .picker-items-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 10px 8px;
+        border-bottom: 1px solid #f0f2f4;
+    }
+
+    .picker-check {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .picker-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 6px 10px;
+        border-bottom: 1px solid #f4f5f7;
+    }
+
+    .picker-row:hover {
+        background: #f8f9fa;
+    }
+
+    .picker-row label {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 0;
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+    }
+
+    .picker-title {
+        display: block;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .picker-same {
+        border: 0;
+        background: transparent;
+        color: #348fe2;
+        font-size: 12px;
+        white-space: nowrap;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    .picker-empty {
+        padding: 16px;
+        color: #6c757d;
+    }
+
+    .picker-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 84px;
+        overflow: auto;
+        padding: 6px;
+        border: 1px dashed #d7dbe0;
+        border-radius: 6px;
+    }
+
+    .picker-chip {
+        border: 0;
+        background: #e8f3fc;
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .picker-more {
+        border: 0;
+        background: transparent;
+        color: #348fe2;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    @@media (max-width: 768px) {
+        .picker-columns {
+            flex-direction: column;
+            height: auto;
+        }
+
+        .picker-branches {
+            width: 100%;
+            flex-basis: auto;
+            max-height: 160px;
+        }
+
+        .picker-item-list {
+            max-height: 280px;
+        }
+    }
+</style>
+<div class="modal-loading"><div class="spinner"></div></div>
+<div class="modal-body">
+    <div class="row">
+        <div class="col-md-4 mb10">
+            <label class="control-label">انتخاب شرکت</label>
+            @(Html.Kendo().DropDownList()
+            .Name("CompanyId")
+            .DataTextField("Name")
+            .DataValueField("Id")
+            .OptionLabel("انتخاب کنید...")
+            .HtmlAttributes(new { style = "width:100%" })
+            .DataSource(source =>
+            {
+                source.Read(read =>
+                {
+                    read.Action("Company_Read", "Company", new { area = "Admin" });
+                });
+            })
+            )
+        </div>
+        <div class="col-md-4 mb10">
+            <label class="control-label">انتخاب حامل</label>
+            @(Html.Kendo().DropDownList()
+            .Name("EnergyCarrierId")
+            .DataTextField("Name")
+            .DataValueField("Id")
+            .OptionLabel("انتخاب کنید...")
+            .HtmlAttributes(new { style = "width:100%" })
+            .DataSource(source =>
+            {
+                source.Read(read =>
+                {
+                    read.Action("EnergyCarrier_Read", "EnergyCarrier", new { area = "Admin" });
+                });
+            })
+            )
+        </div>
+        <div class="col-md-4 mb10">
+            <label class="control-label">انتخاب سال</label>
+            @(Html.Kendo().DropDownList()
+                .Name("Year")
+                .DataTextField("Text")
+                .DataValueField("Value")
+                .BindTo(years)
+                .Value(currentYear.ToString()) 
+                .HtmlAttributes(new { style = "width: 100%" })
+            )
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12 mb10">
+            <label class="control-label">انتخاب انشعابات</label>
+            @(Html.Kendo().MultiSelect()
+            .Name("EnsheabIds")
+            .DataTextField("FullInfo")
+            .DataValueField("Id")
+            .Placeholder("انشعاب‌ها را انتخاب کنید...")
+            .HtmlAttributes(new { style = "width:100%" })
+            .DataSource(source =>
+            {
+                source.Read(read =>
+                {
+                    read.Action("EnsheabByEnergyCarrier_Read", "Ensheab", new { area = "Admin" , energycarrierId = 0});
+                });
+            })
+            )
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12 mb10" id="itemsContainer" style="display:none;">
+            <label class="control-label">لیست آیتم‌ها</label>
+            <div class="table-report-picker">
+                <div class="picker-toolbar">
+                    <button type="button" id="pickerSelectVisible" class="btn btn-default btn-sm">انتخاب نتایج فیلتر</button>
+                    <button type="button" id="pickerClear" class="btn btn-default btn-sm">پاک کردن انتخاب</button>
+                    <span class="picker-count" id="pickerSelectedCount">۰ آیتم انتخاب شده</span>
+                    <div class="picker-types" id="pickerTypeFilters"></div>
+                </div>
+                <div class="picker-columns">
+                    <div class="picker-branches">
+                        <input type="search" id="branchSearch" class="form-control picker-search" placeholder="جستجوی انشعاب">
+                        <div id="branchList" class="picker-branch-list"></div>
+                    </div>
+                    <div class="picker-items">
+                        <input type="search" id="itemSearch" class="form-control picker-search" placeholder="جستجوی نام، کد یا نوع">
+                        <div class="picker-items-head">
+                            <label class="picker-check" for="selectActiveBranch">
+                                <input type="checkbox" id="selectActiveBranch">
+                                انتخاب همه این انشعاب
+                            </label>
+                            <span class="picker-result" id="itemResultCount"></span>
+                        </div>
+                        <div id="itemsList" class="picker-item-list"></div>
+                    </div>
+                </div>
+                <div class="picker-chips" id="pickerChips" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" id="showReport" class="btn btn-primary">مشاهده</button>
+    <button type="button" class="btn btn-default modal-close pull-right" id="btnClose">خروج</button>
+</div>
+
+
+<script>
+    $(document).ready(function () {
+        $(window).keydown(function (event) {
+            if (event.keyCode == 13) {
+                event.preventDefault();
+                return false;
+            }
+        });
+    });
+
+    $(document).ready(function () {
+        var carrierDrop = $("#EnergyCarrierId").data("kendoDropDownList");
+        var companyDrop = $("#CompanyId").data("kendoDropDownList");
+        var multi = $("#EnsheabIds").data("kendoMultiSelect");
+
+        if (!carrierDrop || !multi) {
+            console.error("Kendo widgets هنوز آماده نیستند");
+            return;
+        }
+
+        carrierDrop.bind("change", function() {
+            var carrierId = carrierDrop.value(); 
+            var companyId = companyDrop.value();
+            multi.value([]);
+            multi.setDataSource(new kendo.data.DataSource({
+                transport: {
+                    read: {
+                        url: '@Url.Action("EnsheabByEnergyCarrierBycompany_Read", "Ensheab", new { area = "Admin" })',
+                        data: { energycarrierId: carrierId, companyId : companyId },
+                        dataType: "json"
+                    }
+                }
+            }));
+        });
+    });
+
+    var tableReportPicker = {
+        groups: [],
+        byId: {},
+        titleIndex: {},
+        activeId: null,
+        selected: {},
+        branchQuery: '',
+        itemQuery: '',
+        typeFilter: '',
+        chipsOpen: false
+    };
+    var tableReportPickerRequest = 0;
+
+    function pickerEscape(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function pickerNorm(value) {
+        return String(value || '').trim().toLocaleLowerCase('fa');
+    }
+
+    function pickerActiveGroup() {
+        return tableReportPicker.groups.find(function (group) {
+            return String(group.id) === String(tableReportPicker.activeId);
+        }) || null;
+    }
+
+    function pickerItemVisible(item) {
+        var type = item.Type || '';
+        if (tableReportPicker.typeFilter && type !== tableReportPicker.typeFilter) return false;
+        if (!tableReportPicker.itemQuery) return true;
+        var hay = pickerNorm((item.Title || '') + ' ' + (item.Code || '') + ' ' + type);
+        return hay.indexOf(tableReportPicker.itemQuery) >= 0;
+    }
+
+    function pickerSelectedIn(items) {
+        var count = 0;
+        items.forEach(function (item) {
+            if (tableReportPicker.selected[item.Id]) count++;
+        });
+        return count;
+    }
+
+    function pickerRemember(item, group) {
+        tableReportPicker.selected[item.Id] = {
+            id: item.Id,
+            title: item.Title || '',
+            ensheabTitle: group.title
+        };
+    }
+
+    function pickerReset() {
+        tableReportPicker.groups = [];
+        tableReportPicker.byId = {};
+        tableReportPicker.titleIndex = {};
+        tableReportPicker.activeId = null;
+        tableReportPicker.selected = {};
+        tableReportPicker.branchQuery = '';
+        tableReportPicker.itemQuery = '';
+        tableReportPicker.typeFilter = '';
+        tableReportPicker.chipsOpen = false;
+        $('#branchSearch, #itemSearch').val('');
+        $('#branchList, #itemsList, #pickerTypeFilters, #pickerChips').empty();
+        $('#pickerChips').hide();
+        $('#selectActiveBranch').prop({ checked: false, indeterminate: false });
+        $('#pickerSelectedCount').text('۰ آیتم انتخاب شده');
+        $('#itemResultCount').text('');
+    }
+
+    function pickerLoad(items, ensheabNames) {
+        var previous = tableReportPicker.selected;
+        pickerReset();
+        var grouped = {};
+        (items || []).forEach(function (item) {
+            var key = item.EnsheabId;
+            if (!grouped[key]) grouped[key] = [];
+            grouped[key].push(item);
+            tableReportPicker.byId[item.Id] = item;
+        });
+
+        Object.keys(grouped).forEach(function (ensheabId) {
+            var groupItems = grouped[ensheabId].slice().sort(function (a, b) {
+                var orderA = a.DisplayOrder || 0;
+                var orderB = b.DisplayOrder || 0;
+                if (orderA !== orderB) return orderA - orderB;
+                return (a.Title || '').localeCompare(b.Title || '', 'fa');
+            });
+            var group = {
+                id: ensheabId,
+                title: ensheabNames[ensheabId] || ('انشعاب ' + ensheabId),
+                items: groupItems
+            };
+            tableReportPicker.groups.push(group);
+            groupItems.forEach(function (item) {
+                var titleKey = pickerNorm(item.Title);
+                if (!tableReportPicker.titleIndex[titleKey]) tableReportPicker.titleIndex[titleKey] = [];
+                tableReportPicker.titleIndex[titleKey].push({ item: item, group: group });
+                if (previous[item.Id]) pickerRemember(item, group);
+            });
+        });
+
+        if (tableReportPicker.groups.length) tableReportPicker.activeId = tableReportPicker.groups[0].id;
+        pickerRenderTypes();
+        pickerRefresh();
+    }
+
+    function pickerRenderTypes() {
+        var types = {};
+        tableReportPicker.groups.forEach(function (group) {
+            group.items.forEach(function (item) {
+                if (item.Type) types[item.Type] = true;
+            });
+        });
+        var keys = Object.keys(types).sort(function (a, b) { return a.localeCompare(b, 'fa'); });
+        if (!keys.length) {
+            $('#pickerTypeFilters').empty();
+            return;
+        }
+        var html = '<button type="button" class="picker-type' + (tableReportPicker.typeFilter ? '' : ' is-active') + '" data-type="">همه</button>';
+        keys.forEach(function (type) {
+            html += '<button type="button" class="picker-type' + (tableReportPicker.typeFilter === type ? ' is-active' : '') + '" data-type="' + pickerEscape(type) + '">' + pickerEscape(type) + '</button>';
+        });
+        $('#pickerTypeFilters').html(html);
+    }
+
+    function pickerRenderBranches() {
+        var list = document.getElementById('branchList');
+        var scroll = list.scrollTop;
+        var html = '';
+        tableReportPicker.groups.forEach(function (group) {
+            if (tableReportPicker.branchQuery && pickerNorm(group.title).indexOf(tableReportPicker.branchQuery) < 0) return;
+            var selected = pickerSelectedIn(group.items);
+            html += '<button type="button" class="picker-branch' + (String(group.id) === String(tableReportPicker.activeId) ? ' is-active' : '') + '" data-id="' + pickerEscape(group.id) + '">'
+                + '<span class="picker-branch-title">' + pickerEscape(group.title) + '</span>'
+                + '<span class="picker-branch-count">' + selected + ' / ' + group.items.length + '</span>'
+                + '</button>';
+        });
+        list.innerHTML = html || '<div class="picker-empty">انشعابی پیدا نشد.</div>';
+        list.scrollTop = scroll;
+    }
+
+    function pickerRenderItems() {
+        var list = document.getElementById('itemsList');
+        var scroll = list.scrollTop;
+        var group = pickerActiveGroup();
+        if (!group) {
+            list.innerHTML = '<div class="picker-empty">انشعابی انتخاب نشده است.</div>';
+            $('#itemResultCount').text('');
+            return;
+        }
+        var visible = group.items.filter(pickerItemVisible);
+        var html = '';
+        visible.forEach(function (item) {
+            var shared = (tableReportPicker.titleIndex[pickerNorm(item.Title)] || []).length > 1;
+            var meta = [item.Code, item.Type].filter(Boolean).join(' · ');
+            html += '<div class="picker-row">'
+                + '<label>'
+                + '<input type="checkbox" class="itemCheckbox" value="' + pickerEscape(item.Id) + '"' + (tableReportPicker.selected[item.Id] ? ' checked' : '') + '>'
+                + '<span><span class="picker-title">' + pickerEscape(item.Title || '-') + '</span>'
+                + (meta ? '<span class="picker-meta">' + pickerEscape(meta) + '</span>' : '')
+                + '</span></label>'
+                + (shared ? '<button type="button" class="picker-same" data-title="' + pickerEscape(pickerNorm(item.Title)) + '">همین عنوان در بقیه</button>' : '')
+                + '</div>';
+        });
+        list.innerHTML = html || '<div class="picker-empty">آیتمی با این فیلتر پیدا نشد.</div>';
+        list.scrollTop = scroll;
+        $('#itemResultCount').text(visible.length + ' از ' + group.items.length);
+        var selected = pickerSelectedIn(group.items);
+        var box = document.getElementById('selectActiveBranch');
+        box.checked = group.items.length > 0 && selected === group.items.length;
+        box.indeterminate = selected > 0 && selected < group.items.length;
+    }
+
+    function pickerRenderChips() {
+        var ids = Object.keys(tableReportPicker.selected);
+        var box = $('#pickerChips');
+        if (!ids.length) {
+            box.hide().empty();
+            tableReportPicker.chipsOpen = false;
+            return;
+        }
+        var limit = tableReportPicker.chipsOpen ? ids.length : 12;
+        var html = '';
+        ids.slice(0, limit).forEach(function (id) {
+            var item = tableReportPicker.selected[id];
+            html += '<button type="button" class="picker-chip" data-id="' + pickerEscape(id) + '" title="' + pickerEscape(item.ensheabTitle) + '">' + pickerEscape(item.title) + ' ×</button>';
+        });
+        if (ids.length > 12) {
+            html += '<button type="button" class="picker-more">' + (tableReportPicker.chipsOpen ? 'جمع کردن' : ('و ' + (ids.length - 12) + ' مورد دیگر')) + '</button>';
+        }
+        box.html(html).show();
+    }
+
+    function pickerUpdateChrome() {
+        $('#pickerSelectedCount').text(Object.keys(tableReportPicker.selected).length + ' آیتم انتخاب شده');
+    }
+
+    function pickerRefresh() {
+        pickerRenderBranches();
+        pickerRenderItems();
+        pickerRenderChips();
+        pickerUpdateChrome();
+    }
+
+    $(document).off('.tableReportPicker');
+
+    $('#branchSearch').on('input', function () {
+        tableReportPicker.branchQuery = pickerNorm(this.value);
+        pickerRenderBranches();
+    });
+
+    $('#itemSearch').on('input', function () {
+        tableReportPicker.itemQuery = pickerNorm(this.value);
+        pickerRenderItems();
+    });
+
+    $('#selectActiveBranch').on('change', function () {
+        var group = pickerActiveGroup();
+        if (!group) return;
+        var on = this.checked;
+        group.items.forEach(function (item) {
+            if (on) pickerRemember(item, group);
+            else delete tableReportPicker.selected[item.Id];
+        });
+        pickerRefresh();
+    });
+
+    $('#pickerSelectVisible').on('click', function () {
+        var group = pickerActiveGroup();
+        if (!group) return;
+        group.items.filter(pickerItemVisible).forEach(function (item) {
+            pickerRemember(item, group);
+        });
+        pickerRefresh();
+    });
+
+    $('#pickerClear').on('click', function () {
+        tableReportPicker.selected = {};
+        pickerRefresh();
+    });
+
+    $(document).on('click.tableReportPicker', '.picker-branch', function () {
+        tableReportPicker.activeId = $(this).attr('data-id');
+        pickerRenderBranches();
+        document.getElementById('itemsList').scrollTop = 0;
+        pickerRenderItems();
+    });
+
+    $(document).on('change.tableReportPicker', '.itemCheckbox', function () {
+        var id = $(this).val();
+        var item = tableReportPicker.byId[id];
+        var group = tableReportPicker.groups.find(function (entry) {
+            return entry.items.some(function (candidate) { return String(candidate.Id) === String(id); });
+        });
+        if (!item || !group) return;
+        if (this.checked) pickerRemember(item, group);
+        else delete tableReportPicker.selected[id];
+        pickerRenderBranches();
+        pickerRenderChips();
+        pickerUpdateChrome();
+        var selected = pickerSelectedIn(group.items);
+        var box = document.getElementById('selectActiveBranch');
+        box.checked = group.items.length > 0 && selected === group.items.length;
+        box.indeterminate = selected > 0 && selected < group.items.length;
+    });
+
+    $(document).on('click.tableReportPicker', '.picker-type', function () {
+        tableReportPicker.typeFilter = $(this).attr('data-type') || '';
+        pickerRenderTypes();
+        pickerRenderItems();
+    });
+
+    $(document).on('click.tableReportPicker', '.picker-same', function () {
+        var key = $(this).attr('data-title');
+        (tableReportPicker.titleIndex[key] || []).forEach(function (entry) {
+            pickerRemember(entry.item, entry.group);
+        });
+        pickerRefresh();
+    });
+
+    $(document).on('click.tableReportPicker', '.picker-chip', function () {
+        delete tableReportPicker.selected[$(this).attr('data-id')];
+        pickerRefresh();
+    });
+
+    $(document).on('click.tableReportPicker', '.picker-more', function () {
+        tableReportPicker.chipsOpen = !tableReportPicker.chipsOpen;
+        pickerRenderChips();
+    });
+
+    $('#showReport').click(function () {
+
+        var company = $("#CompanyId").data("kendoDropDownList").value();
+        var carrier = $("#EnergyCarrierId").data("kendoDropDownList").value();
+        var ensheabs = $("#EnsheabIds").data("kendoMultiSelect").value();
+        var year = $("#Year").data("kendoDropDownList").value();
+
+        var selectedItems = Object.keys(tableReportPicker.selected);
+
+        if (!company) {
+            toastr.error('لطفاً شرکت را انتخاب کنید.');
+            return;
+        }
+
+        if (!carrier) {
+            toastr.error('لطفاً حامل انرژی را انتخاب کنید.');
+            return;
+        }
+
+        if (!ensheabs || ensheabs.length === 0) {
+            toastr.error('لطفاً حداقل یک انشعاب انتخاب کنید.');
+            return;
+        }
+
+        if (!selectedItems || selectedItems.length === 0) {
+            toastr.error('لطفاً حداقل یک آیتم انتخاب کنید.');
+            return;
+        }
+
+        var url = '@Url.Action("TableReport", "Report", new { area = "Admin" })'
+            + '?year=' + year
+            + '&ensheabIds=' + ensheabs.join(',')
+            + '&itemIds=' + selectedItems.join(',');
+
+        window.location.href = url;
+    });
+
+    $(document).ready(function() {
+        var multi = $("#EnsheabIds").data("kendoMultiSelect");
+        var companyDrop = $("#CompanyId").data("kendoDropDownList");
+
+        multi.bind("change", function() {
+            var selectedEnsheabs = multi.value();
+            var selectedCompany = companyDrop.value();
+
+            if (!selectedEnsheabs || selectedEnsheabs.length === 0) {
+                pickerReset();
+                $("#itemsContainer").hide();
+                return;
+            }
+
+            $("#itemsContainer").show();
+            $("#branchList, #itemsList").html('<div class="picker-empty">در حال دریافت آیتم‌ها...</div>');
+            var requestId = ++tableReportPickerRequest;
+
+            $.ajax({
+                url: '@Url.Action("EnergyCarrierItemsByEnsheabs_Read", "Report", new { area = "Admin" })',
+                type: 'GET',
+                traditional: true,
+                data: {
+                    ensheabIds: selectedEnsheabs,
+                    companyId: selectedCompany
+                },
+                success: function (items) {
+                    if (requestId !== tableReportPickerRequest) return;
+                    if (!items || items.length === 0) {
+                        pickerReset();
+                        $("#itemsContainer").show();
+                        $("#itemsList").html('<div class="picker-empty">هیچ آیتمی یافت نشد.</div>');
+                        return;
+                    }
+
+                    var selectedData = multi.dataItems();
+                    var ensheabNames = {};
+                    selectedData.forEach(function (e) {
+                        ensheabNames[e.Id] = e.FullInfo;
+                    });
+                    pickerLoad(items, ensheabNames);
+                    $("#itemsContainer").show();
+                },
+                error: function () {
+                    alert('خطا در دریافت لیست ایتم‌ها');
+                }
+            });
+        });
+    });
+</script>
+
+
+
+
+

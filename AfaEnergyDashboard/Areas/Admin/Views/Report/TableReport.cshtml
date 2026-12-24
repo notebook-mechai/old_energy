@@ -1,0 +1,120 @@
+﻿@model List<AfaEnergyDashboard.Application.Report.ViewModels.BillReportViewModel>
+@{
+    ViewData["Title"] = "گزارش جدولی";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    .report-card {
+        margin-bottom: 40px;
+    }
+
+    .table {
+        border: 1px solid #e4ebe8;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+        .table th, .table td {
+            border: 1px solid #e4ebe8 !important;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .table thead {
+            background: linear-gradient(135deg, #08683b, #0e7058);
+            color: #fff;
+        }
+
+        .table thead th {
+            color: #fff;
+            font-weight: 700;
+        }
+
+</style>
+
+<div class="wrapper content-header">
+    <ul class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index">داشبورد</a></li>
+        <li class="breadcrumb-item active">@ViewBag.Title</li>
+    </ul>
+    <h1 class="page-header m-0">
+        @ViewBag.Title
+    </h1>
+</div>
+<div class="vertical-box-row">
+    <div class="vertical-box-cell">
+        <div class="vertical-box-inner-cell">
+            <div data-scrollbar="true" data-height="100%" class="wrapper">
+                <div class="row">
+                    <div class="col-lg-12 col-sm-12">
+                        <div class="panel panel-default">
+                            <div class="panel-heading">
+                                <div class="panel-heading-btn">
+                                    <a href="javascript:;" class="btn" data-toggle="panel-collapse"><i class="fa fa-chevron-down"></i></a>
+                                </div>
+                                <h4 class="panel-title">@ViewBag.Title</h4>
+                            </div>
+                            <div class="panel-body" style="padding-top: 18px">
+                                <div class="row" style="overflow-y:scroll">
+                                    <form asp-action="ExportExcel" method="post" style="display: block; width: 100%;">
+                                        <input type="hidden" name="year" value="@ViewBag.Year" />
+                                        @{
+                                            string ensheabIds = ViewBag.EnsheabIds;
+                                            string itemIds = ViewBag.ItemIds;
+                                            var ensheabArray = ensheabIds.Split(',').ToList();
+                                            var itemArray = itemIds.Split(',').ToList();
+                                        }
+                                        @foreach (var id in ensheabArray)
+                                        {
+                                            <input type="hidden" name="ensheabIds" value="@id" />
+                                        }
+                                        @foreach (var id in itemArray)
+                                        {
+                                            <input type="hidden" name="itemIds" value="@id" />
+                                        }
+
+                                        <button type="submit" class="btn btn-success mb-3" style="margin:10px">
+                                            خروجی اکسل
+                                        </button>
+                                    </form>
+                                    @foreach (var ensheab in Model)
+                                    {
+                                        <div class="report-card">
+                                            <table class="table table-bordered text-center">
+                                                <thead>
+                                                    <tr>
+                                                        <th>@ensheab.EnsheabTitle</th>
+                                                        @for (int i = 0; i < ensheab.SelectedItems.Count; i++)
+                                                        {
+                                                            <th>@ensheab.SelectedItems[i]</th>
+                                                        }
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var month in ensheab.Months)
+                                                    {
+                                                        <tr>
+                                                            <td class="fw-bold">@month.MonthName</td>
+                                                            @for (int i = 0; i < ensheab.SelectedItemIds.Count; i++)
+                                                            {
+                                                                var itemId = ensheab.SelectedItemIds[i];
+                                                                var val = month.Values[itemId];
+                                                                <td>@(val.HasValue? val.Value.ToString("N0") : "-")</td>
+                                                            }
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
